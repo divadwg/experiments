@@ -20,20 +20,20 @@ header h1 span { color: #808080; font-weight: 400; font-size: 13px; margin-left:
   padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: background 0.15s;
 }
 .controls button:hover { background: #333; }
-.controls button.active { background: #8b6914; border-color: #d4a017; color: #fff; }
+.controls button.active { background: #333; border-color: #888; color: #fff; }
 .controls .tick-display { color: #999; font-size: 13px; min-width: 100px; }
 .speed-control { display: flex; align-items: center; gap: 4px; color: #999; font-size: 12px; }
 .speed-control input[type="range"] { width: 60px; }
 
 /* ─── Optimizer Section ─── */
 .optimizer {
-  background: #0d0d0d; border-top: 2px solid #d4a017; padding: 20px;
+  background: #0d0d0d; border-top: 2px solid #ff9900; padding: 20px;
 }
 .optimizer h2 {
-  font-size: 16px; color: #d4a017; margin-bottom: 4px;
+  font-size: 16px; color: #fff; margin-bottom: 4px;
   display: flex; align-items: center; gap: 10px;
 }
-.optimizer h2 .tag { background: #2a2000; color: #d4a017; font-size: 10px; padding: 2px 8px; border-radius: 3px; }
+.optimizer h2 .tag { background: #1a1a1a; color: #999; font-size: 10px; padding: 2px 8px; border-radius: 3px; }
 .optimizer .subtitle { font-size: 12px; color: #808080; margin-bottom: 16px; }
 .opt-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 16px; }
 .opt-chart-box {
@@ -47,32 +47,32 @@ header h1 span { color: #808080; font-weight: 400; font-size: 13px; margin-left:
 .comp-card {
   background: #1a1a1a; border-radius: 8px; border: 1px solid #333; padding: 12px;
 }
-.comp-card.optimal { border-color: #d4a017; background: #1a1700; }
+.comp-card.optimal { border-color: #ff9900; background: #151515; }
 .comp-card .card-title { font-size: 10px; color: #808080; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
-.comp-card.optimal .card-title { color: #d4a017; }
+.comp-card.optimal .card-title { color: #ff9900; }
 .comp-row { display: flex; justify-content: space-between; font-size: 11px; padding: 3px 0; border-bottom: 1px solid #1a1a1a; }
-.comp-card.optimal .comp-row { border-color: #2a2000; }
+.comp-card.optimal .comp-row { border-color: #1a1a1a; }
 .comp-row .label { color: #999; }
 .comp-row .val { font-weight: 600; }
 .comp-row .val.good { color: #ccc; }
-.comp-row .val.gold { color: #f5c518; }
+.comp-row .val.gold { color: #ff9900; }
 .comp-row .val.bad { color: #666; }
 
 .insight-box {
-  background: #1a1700; border: 1px solid #333; border-left: 3px solid #d4a017;
+  background: #151515; border: 1px solid #333; border-left: 3px solid #ff9900;
   border-radius: 6px; padding: 12px 16px; font-size: 13px; color: #ccc; line-height: 1.6;
 }
-.insight-box strong { color: #f5c518; }
+.insight-box strong { color: #ff9900; }
 
 .heatmap-box { position: relative; }
 .heatmap-box canvas { width: 100%; height: 200px; cursor: crosshair; }
 .heatmap-legend { display: flex; justify-content: space-between; font-size: 9px; color: #808080; margin-top: 4px; }
 
 .opt-btn {
-  background: #b8860b; border: none; color: #fff; padding: 8px 20px;
+  background: #444; border: none; color: #fff; padding: 8px 20px;
   border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
 }
-.opt-btn:hover { background: #d4a017; }
+.opt-btn:hover { background: #666; }
 .opt-btn:disabled { background: #333; color: #666; cursor: default; }
 
 /* ─── Simulation Section ─── */
@@ -93,20 +93,20 @@ header h1 span { color: #808080; font-weight: 400; font-size: 13px; margin-left:
 .legend { display: flex; gap: 16px; justify-content: center; font-size: 11px; color: #999; }
 .legend-item { display: flex; align-items: center; gap: 4px; }
 .dot { width: 10px; height: 10px; border-radius: 2px; }
-.dot.employed { background: #d4a017; }
+.dot.employed { background: #ccc; }
 .dot.unemployed { background: #555; }
 .dot.ai { background: #888; }
 .dot.depleted { background: #2a2a2a; }
 .narrative {
   background: #1a1a1a; border-radius: 6px; padding: 10px 14px;
   font-size: 12px; color: #ccc; line-height: 1.5; min-height: 36px;
-  border-left: 3px solid #d4a017;
+  border-left: 3px solid #555;
 }
 .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .metric { background: #1a1a1a; border-radius: 6px; padding: 8px 10px; border: 1px solid #333; }
 .metric-label { display: block; font-size: 10px; color: #808080; text-transform: uppercase; letter-spacing: 0.5px; }
 .metric-value { display: block; font-size: 18px; font-weight: 700; margin-top: 2px; }
-.metric-value.good { color: #f5c518; } .metric-value.warn { color: #d4a017; }
+.metric-value.good { color: #fff; } .metric-value.warn { color: #ff9900; }
 .metric-value.bad { color: #666; } .metric-value.neutral { color: #e0e0e0; }
 .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; }
 .chart-box {
@@ -130,7 +130,7 @@ input[type="range"] {
   border-radius: 2px; outline: none;
 }
 input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 14px; height: 14px; background: #d4a017;
+  -webkit-appearance: none; width: 14px; height: 14px; background: #888;
   border-radius: 50%; cursor: pointer; border: 2px solid #1a1a1a;
 }
 .presets { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -138,8 +138,8 @@ input[type="range"]::-webkit-slider-thumb {
   background: #111; border: 1px solid #333; color: #999;
   padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; transition: all 0.15s;
 }
-.preset:hover { border-color: #d4a017; color: #e0e0e0; }
-.preset.active { background: #2a2000; border-color: #d4a017; color: #f5c518; }
+.preset:hover { border-color: #888; color: #e0e0e0; }
+.preset.active { background: #1a1a1a; border-color: #888; color: #fff; }
 
 /* ─── Sensitivity Section ─── */
 .sensitivity { background: #0d0d0d; border-top: 2px solid #888; padding: 20px; }
@@ -162,7 +162,7 @@ input[type="range"]::-webkit-slider-thumb {
   padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px;
   font-weight: 600; transition: all 0.15s;
 }
-.info-btn:hover { background: #333; color: #e0e0e0; border-color: #d4a017; }
+.info-btn:hover { background: #333; color: #e0e0e0; border-color: #888; }
 .modal-overlay {
   display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
   z-index: 1000; justify-content: center; align-items: flex-start;
@@ -181,15 +181,15 @@ input[type="range"]::-webkit-slider-thumb {
 .modal-close:hover { color: #fff; }
 .modal h2 { font-size: 20px; color: #fff; margin-bottom: 6px; font-weight: 700; }
 .modal .modal-sub { font-size: 13px; color: #808080; margin-bottom: 20px; font-style: italic; }
-.modal h3 { font-size: 14px; color: #d4a017; margin: 20px 0 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+.modal h3 { font-size: 14px; color: #ff9900; margin: 20px 0 8px; text-transform: uppercase; letter-spacing: 0.5px; }
 .modal p { font-size: 13px; color: #ccc; line-height: 1.7; margin-bottom: 10px; }
 .modal strong { color: #fff; }
-.modal em { color: #f5c518; font-style: normal; }
+.modal em { color: #ff9900; font-style: normal; }
 .modal .highlight {
-  background: #1a1700; border-left: 3px solid #d4a017; padding: 12px 16px;
+  background: #151515; border-left: 3px solid #ff9900; padding: 12px 16px;
   border-radius: 0 6px 6px 0; margin: 14px 0; font-size: 13px; line-height: 1.7;
 }
-.modal .highlight strong { color: #f5c518; }
+.modal .highlight strong { color: #ff9900; }
 .modal .data-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 14px 0; }
 .modal .data-cell {
   background: #111; border: 1px solid #333; border-radius: 6px; padding: 10px;
@@ -197,7 +197,7 @@ input[type="range"]::-webkit-slider-thumb {
 }
 .modal .data-cell .dc-label { font-size: 10px; color: #808080; text-transform: uppercase; display: block; margin-bottom: 4px; }
 .modal .data-cell .dc-val { font-size: 18px; font-weight: 700; display: block; }
-.modal .data-cell .dc-val.gold { color: #f5c518; }
+.modal .data-cell .dc-val.gold { color: #ff9900; }
 .modal .data-cell .dc-val.green { color: #ccc; }
 .modal .data-cell .dc-val.red { color: #666; }
 .modal .data-cell .dc-note { font-size: 10px; color: #808080; display: block; margin-top: 2px; }
@@ -251,7 +251,7 @@ input[type="range"]::-webkit-slider-thumb {
 <!-- ═══ SENSITIVITY ANALYSIS ═══ -->
 <div class="sensitivity" id="sensitivitySection">
   <h2>Sensitivity Analysis <span class="tag">ROBUSTNESS</span></h2>
-  <div class="subtitle">How robust is the optimal redistribution level? Each chart varies one parameter while holding others at baseline. Mustard = optimal equity %, white = owner profit.</div>
+  <div class="subtitle">How robust is the optimal redistribution level? Each chart varies one parameter while holding others at baseline. Orange = optimal equity %, white = owner profit.</div>
   <div style="margin-bottom:14px"><button class="opt-btn" id="runSensBtn" style="background:#555">Run Sensitivity Analysis</button> <span id="sensStatus" style="font-size:12px;color:#808080;margin-left:8px;"></span></div>
   <div class="sens-grid" id="sensGrid"></div>
   <div class="insight-box" id="sensInsightBox" style="border-left-color:#888">
@@ -399,7 +399,7 @@ const MPC_ELASTICITY = 0.2;   // how much MPC rises for low-income (diminishing 
 
 // ─── Color palette ──────────────────────────────────────────────
 const COL = {
-  mustard: '#d4a017', mustardBright: '#f5c518', mustardDark: '#8b6914',
+  accent: '#ff9900', accentDim: '#cc7a00', mustardDark: '#333',
   white: '#ffffff', light: '#ccc', mid: '#888', dim: '#555', dark: '#333',
   bg: '#1a1a1a', bgDeep: '#111',
 };
@@ -749,8 +749,8 @@ function drawSensChart(canvas, param) {
     ctx.fillText('\u2191 baseline', bx, pad.t + pH + 12);
   }
 
-  // Equity line (mustard) + dots
-  ctx.strokeStyle = COL.mustard; ctx.lineWidth = 2; ctx.beginPath();
+  // Equity line (orange) + dots
+  ctx.strokeStyle = COL.accent; ctx.lineWidth = 2; ctx.beginPath();
   param.results.forEach((r, i) => {
     const x = pad.l + pW * i / (n - 1);
     const y = pad.t + pH * (1 - r.optEq / maxEq);
@@ -761,7 +761,7 @@ function drawSensChart(canvas, param) {
     const x = pad.l + pW * i / (n - 1);
     const y = pad.t + pH * (1 - r.optEq / maxEq);
     ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2);
-    ctx.fillStyle = COL.mustard; ctx.fill();
+    ctx.fillStyle = COL.accent; ctx.fill();
   });
 
   // Profit line (white) + dots
@@ -786,7 +786,7 @@ function drawSensChart(canvas, param) {
     }
   });
 
-  ctx.fillStyle = COL.mustard; ctx.textAlign = 'right'; ctx.font = '8px system-ui';
+  ctx.fillStyle = COL.accent; ctx.textAlign = 'right'; ctx.font = '8px system-ui';
   for (let i = 0; i <= 4; i++) {
     ctx.fillText((maxEq * (1 - i / 4)).toFixed(0) + '%', pad.l - 3, pad.t + pH * i / 4 + 3);
   }
@@ -797,7 +797,7 @@ function drawSensChart(canvas, param) {
   }
 
   ctx.font = '9px system-ui'; ctx.textAlign = 'left';
-  ctx.fillStyle = COL.mustard; ctx.fillRect(pad.l + 4, pad.t + 2, 10, 2);
+  ctx.fillStyle = COL.accent; ctx.fillRect(pad.l + 4, pad.t + 2, 10, 2);
   ctx.fillText('Opt. Equity%', pad.l + 18, pad.t + 6);
   ctx.fillStyle = COL.white; ctx.fillRect(pad.l + 4, pad.t + 12, 10, 2);
   ctx.fillText('Owner Profit', pad.l + 18, pad.t + 16);
@@ -872,9 +872,9 @@ function drawFrontierChart(data) {
 
   const optIdx = data.frontier.findIndex(d => d.eq === data.optimal.eq);
   const optX = pad.l + pW * optIdx / (data.frontier.length - 1);
-  ctx.fillStyle = 'rgba(212,160,23,0.06)';
+  ctx.fillStyle = 'rgba(255,153,0,0.06)';
   ctx.fillRect(optX - 20, pad.t, 40, pH);
-  ctx.strokeStyle = COL.mustard; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = COL.accent; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
   ctx.beginPath(); ctx.moveTo(optX, pad.t); ctx.lineTo(optX, pad.t + pH); ctx.stroke();
   ctx.setLineDash([]);
 
@@ -889,8 +889,8 @@ function drawFrontierChart(data) {
   ctx.lineTo(pad.l + pW, pad.t + pH); ctx.lineTo(pad.l, pad.t + pH); ctx.closePath();
   ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fill();
 
-  // Consumer income line (mustard)
-  ctx.strokeStyle = COL.mustard; ctx.lineWidth = 2; ctx.beginPath();
+  // Consumer income line (gray)
+  ctx.strokeStyle = COL.light; ctx.lineWidth = 2; ctx.beginPath();
   data.frontier.forEach((d, i) => {
     const x = pad.l + pW * i / (data.frontier.length - 1);
     const y = pad.t + pH * (1 - d.avgConsumerIncome / maxIncome);
@@ -910,10 +910,10 @@ function drawFrontierChart(data) {
   // Optimal point
   const optY = pad.t + pH * (1 - data.optimal.ownerRetained / maxProfit);
   ctx.beginPath(); ctx.arc(optX, optY, 6, 0, Math.PI * 2);
-  ctx.fillStyle = COL.mustardBright; ctx.fill();
+  ctx.fillStyle = COL.accent; ctx.fill();
   ctx.strokeStyle = COL.bgDeep; ctx.lineWidth = 2; ctx.stroke();
 
-  ctx.font = '10px system-ui'; ctx.fillStyle = COL.mustardBright; ctx.textAlign = 'center';
+  ctx.font = '10px system-ui'; ctx.fillStyle = COL.accent; ctx.textAlign = 'center';
   ctx.fillText('OPTIMAL: ' + data.optimal.eq + '% equity', optX, pad.t - 6);
 
   ctx.fillStyle = COL.light; ctx.textAlign = 'right'; ctx.font = '9px system-ui';
@@ -922,7 +922,7 @@ function drawFrontierChart(data) {
     ctx.fillText('$' + v.toFixed(0), pad.l - 4, pad.t + pH * i / 5 + 3);
   }
 
-  ctx.fillStyle = COL.mustard; ctx.textAlign = 'left';
+  ctx.fillStyle = COL.light; ctx.textAlign = 'left';
   for (let i = 0; i <= 5; i++) {
     const v = maxIncome * (1 - i / 5);
     ctx.fillText('$' + v.toFixed(0), W - pad.r + 4, pad.t + pH * i / 5 + 3);
@@ -940,7 +940,7 @@ function drawFrontierChart(data) {
   const ly = pad.t + 12;
   ctx.fillStyle = COL.white; ctx.textAlign = 'left';
   ctx.fillRect(pad.l + 8, ly - 4, 12, 3); ctx.fillText('Owner Profit', pad.l + 24, ly);
-  ctx.fillStyle = COL.mustard;
+  ctx.fillStyle = COL.light;
   ctx.fillRect(pad.l + 8, ly + 12, 12, 3); ctx.fillText('Consumer Income/person', pad.l + 24, ly + 16);
   ctx.fillStyle = COL.mid;
   ctx.setLineDash([3, 3]); ctx.strokeStyle = COL.mid; ctx.lineWidth = 1.5;
@@ -962,10 +962,10 @@ function drawHeatmap(data) {
 
   data.heatmap.forEach((d, i) => {
     const ratio = d.ownerRetained / maxP;
-    // Grayscale to mustard gradient
-    const r = Math.round(30 + ratio * 195);
-    const g = Math.round(30 + ratio * 140);
-    const b = Math.round(30 + ratio * 20);
+    // Grayscale to orange gradient
+    const r = Math.round(30 + ratio * 225);
+    const g = Math.round(30 + ratio * 123);
+    const b = Math.round(30 + ratio * 0);
     ctx.fillStyle = `rgb(${r},${g},${b})`;
 
     const ex = Math.floor(i / taxSteps);
@@ -1058,10 +1058,9 @@ function renderGrid(s) {
     const w = s.workers[i], col = i % COLS, row = Math.floor(i / COLS);
     if (w.employed) {
       const h = Math.min(1, w.savings / 150);
-      // Mustard gradient: dark to bright based on savings
-      const r = Math.round(100 + 112 * h);
-      const g = Math.round(80 + 80 * h);
-      const b = Math.round(10 + 13 * h);
+      // Gray gradient: dim to bright based on savings
+      const gray = Math.round(120 + 80 * h);
+      const r = gray, g = gray, b = gray;
       ctx.fillStyle = `rgb(${r},${g},${b})`;
     } else {
       ctx.fillStyle = w.savings > 10 ? COL.dim : '#2a2a2a';
@@ -1104,10 +1103,10 @@ function drawChart(canvas, datasets, yMin, yMax, fmtY) {
 }
 
 function renderCharts(h) {
-  drawChart(document.getElementById('chart1'), [{ data: h.employment, color: COL.mustard }], 0, 100, v => v.toFixed(0) + '%');
-  drawChart(document.getElementById('chart2'), [{ data: h.spending, color: COL.mustardBright }, { data: h.capacity, color: COL.mid }], 0, 150, v => v.toFixed(0) + '%');
+  drawChart(document.getElementById('chart1'), [{ data: h.employment, color: COL.white }], 0, 100, v => v.toFixed(0) + '%');
+  drawChart(document.getElementById('chart2'), [{ data: h.spending, color: COL.white }, { data: h.capacity, color: COL.mid }], 0, 150, v => v.toFixed(0) + '%');
   drawChart(document.getElementById('chart3'), [{ data: h.gini, color: COL.white }], 0, 1, v => v.toFixed(2));
-  drawChart(document.getElementById('chart4'), [{ data: h.wageShare, color: COL.mustard }, { data: h.profitShare, color: COL.light }], 0, 100, v => v.toFixed(0) + '%');
+  drawChart(document.getElementById('chart4'), [{ data: h.wageShare, color: COL.light }, { data: h.profitShare, color: COL.dim }], 0, 100, v => v.toFixed(0) + '%');
 }
 
 function updateMetrics(m) {
