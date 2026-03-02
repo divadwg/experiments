@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Economy Simulator</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #0f172a; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 20px; background: #1e293b; border-bottom: 1px solid #334155;
+}
+header h1 { font-size: 18px; font-weight: 600; color: #f8fafc; }
+header h1 span { color: #64748b; font-weight: 400; font-size: 13px; margin-left: 8px; }
+
+.controls { display: flex; align-items: center; gap: 8px; }
+.controls button {
+  background: #334155; border: 1px solid #475569; color: #e2e8f0;
+  padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  transition: background 0.15s;
+}
+.controls button:hover { background: #475569; }
+.controls button.active { background: #2563eb; border-color: #3b82f6; }
+.controls .tick-display { color: #94a3b8; font-size: 13px; min-width: 100px; }
+.speed-control { display: flex; align-items: center; gap: 4px; color: #94a3b8; font-size: 12px; }
+.speed-control input[type="range"] { width: 60px; }
+
+.main { display: grid; grid-template-columns: 1fr 1fr; gap: 0; min-height: calc(100vh - 260px); }
+
+.left { padding: 16px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid #1e293b; }
+.right { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+
+.viz-container {
+  background: #1e293b; border-radius: 8px; border: 1px solid #334155;
+  padding: 12px; flex: 1; display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.viz-container canvas { image-rendering: pixelated; }
+
+.legend {
+  display: flex; gap: 16px; justify-content: center; font-size: 11px; color: #94a3b8;
+}
+.legend-item { display: flex; align-items: center; gap: 4px; }
+.dot { width: 10px; height: 10px; border-radius: 2px; }
+.dot.employed { background: #4ade80; }
+.dot.unemployed { background: #ef4444; }
+.dot.ai { background: #38bdf8; }
+.dot.depleted { background: #7f1d1d; }
+
+.narrative {
+  background: #1e293b; border-radius: 6px; padding: 10px 14px;
+  font-size: 12px; color: #cbd5e1; line-height: 1.5; min-height: 40px;
+  border-left: 3px solid #3b82f6;
+}
+
+.metrics {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.metric {
+  background: #1e293b; border-radius: 6px; padding: 10px 12px;
+  border: 1px solid #334155;
+}
+.metric-label { display: block; font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+.metric-value { display: block; font-size: 20px; font-weight: 700; margin-top: 2px; }
+.metric-value.good { color: #4ade80; }
+.metric-value.warn { color: #fbbf24; }
+.metric-value.bad { color: #ef4444; }
+.metric-value.neutral { color: #e2e8f0; }
+
+.charts {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1;
+}
+.chart-box {
+  background: #1e293b; border-radius: 6px; border: 1px solid #334155;
+  padding: 8px; display: flex; flex-direction: column;
+}
+.chart-box .chart-title { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.chart-box canvas { width: 100%; flex: 1; }
+
+.policies {
+  background: #1e293b; border-top: 1px solid #334155; padding: 14px 20px;
+}
+.policies h3 { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+.slider-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 12px; }
+.slider-container label {
+  display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; margin-bottom: 4px;
+}
+.slider-container label span { color: #e2e8f0; font-weight: 600; }
+input[type="range"] {
+  -webkit-appearance: none; width: 100%; height: 4px; background: #334155;
+  border-radius: 2px; outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; background: #3b82f6;
+  border-radius: 50%; cursor: pointer; border: 2px solid #1e293b;
+}
+input[type="range"]::-webkit-slider-thumb:hover { background: #60a5fa; }
+
+.presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.preset {
+  background: #0f172a; border: 1px solid #334155; color: #94a3b8;
+  padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 11px;
+  transition: all 0.15s;
+}
+.preset:hover { border-color: #3b82f6; color: #e2e8f0; }
+.preset.active { background: #1e3a5f; border-color: #3b82f6; color: #60a5fa; }
+
+/* Info buttons & tooltips */
+.info-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 50%; background: #334155; border: 1px solid #475569;
+  color: #94a3b8; font-size: 10px; font-weight: 700; cursor: pointer; position: relative;
+  flex-shrink: 0; line-height: 1; font-family: Georgia, serif; font-style: italic;
+  transition: all 0.15s; user-select: none; vertical-align: middle; margin-left: 4px;
+}
+.info-btn:hover { background: #475569; color: #e2e8f0; border-color: #3b82f6; }
+.info-btn .tooltip {
+  display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  background: #1e293b; border: 1px solid #475569; border-radius: 6px; padding: 10px 12px;
+  font-size: 12px; font-weight: 400; font-style: normal; font-family: system-ui, sans-serif;
+  color: #cbd5e1; line-height: 1.5; width: 240px; z-index: 100; pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+.info-btn .tooltip::after {
+  content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: #475569;
+}
+.info-btn:hover .tooltip { display: block; }
+.info-btn .tooltip.tip-left { left: auto; right: -8px; transform: none; }
+.info-btn .tooltip.tip-left::after { left: auto; right: 12px; transform: none; }
+.info-btn .tooltip.tip-right { left: -8px; right: auto; transform: none; }
+.info-btn .tooltip.tip-right::after { left: 12px; right: auto; transform: none; }
+
+/* Help modal */
+.help-btn {
+  background: #334155; border: 1px solid #475569; color: #94a3b8;
+  padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  transition: background 0.15s; display: flex; align-items: center; gap: 4px;
+}
+.help-btn:hover { background: #475569; color: #e2e8f0; }
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+  max-width: 560px; width: 90%; max-height: 80vh; overflow-y: auto;
+  padding: 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.modal h2 { font-size: 18px; color: #f8fafc; margin-bottom: 16px; }
+.modal h3 { font-size: 13px; color: #3b82f6; text-transform: uppercase; letter-spacing: 0.5px; margin: 16px 0 8px; }
+.modal p, .modal li { font-size: 13px; color: #cbd5e1; line-height: 1.6; }
+.modal ul { padding-left: 18px; margin-bottom: 8px; }
+.modal li { margin-bottom: 4px; }
+.modal .close-btn {
+  display: block; margin: 20px auto 0; background: #3b82f6; border: none; color: #fff;
+  padding: 8px 24px; border-radius: 6px; cursor: pointer; font-size: 13px;
+}
+.modal .close-btn:hover { background: #2563eb; }
+.modal .key-insight {
+  background: #0f172a; border-left: 3px solid #f59e0b; padding: 10px 12px;
+  margin: 12px 0; border-radius: 0 6px 6px 0; font-size: 12px; color: #fbbf24; line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; }
+  .slider-group { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Economy Simulator <span>Policy Intervention Sandbox</span></h1>
+  <div class="controls">
+    <button class="help-btn" id="helpBtn">? Help</button>
+    <button id="playBtn" class="active">&#9654; Play</button>
+    <button id="stepBtn">Step</button>
+    <button id="resetBtn">Reset</button>
+    <div class="speed-control">
+      Spd <input type="range" id="speedSlider" min="1" max="20" value="5">
+    </div>
+    <div class="tick-display" id="tickDisplay">Quarter 0</div>
+  </div>
+</header>
+
+<div class="main">
+  <div class="left">
+    <div class="viz-container">
+      <canvas id="gridCanvas"></canvas>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><span class="dot employed"></span> Employed</span>
+      <span class="legend-item"><span class="dot unemployed"></span> Unemployed</span>
+      <span class="legend-item"><span class="dot depleted"></span> Destitute</span>
+      <span class="legend-item"><span class="dot ai"></span> AI Agent</span>
+      <span class="info-btn" style="margin-left: 4px;">i<span class="tooltip">Each square is one worker or AI agent. Green shades = employed (brighter = more savings). Red = unemployed. Dark red = destitute (savings &lt; $10). Blue = AI agents that replaced human jobs.</span></span>
+    </div>
+    <div class="narrative" id="narrative">Economy initialized. All workers employed. AI is still too expensive to compete with human labor.</div>
+  </div>
+  <div class="right">
+    <div class="metrics">
+      <div class="metric"><span class="metric-label">Employment <span class="info-btn">i<span class="tooltip tip-right">Percentage of the 400 workers currently employed by firms. Drops as AI becomes cheaper than human labor and firms automate.</span></span></span><span class="metric-value good" id="mEmployment">100%</span></div>
+      <div class="metric"><span class="metric-label">Inequality (Gini) <span class="info-btn">i<span class="tooltip tip-left">Gini coefficient (0&ndash;1) measuring wealth inequality across workers. 0 = perfect equality, 1 = one person has everything. Rises as unemployed workers deplete savings.</span></span></span><span class="metric-value good" id="mGini">0.12</span></div>
+      <div class="metric"><span class="metric-label">AI vs Human Cost <span class="info-btn">i<span class="tooltip tip-right">Per-unit cost of an AI agent vs a human worker. Once AI cost drops below $50 (human wage), firms rapidly automate. Robot tax increases AI&rsquo;s effective cost.</span></span></span><span class="metric-value neutral" id="mCost">$80 vs $50</span></div>
+      <div class="metric"><span class="metric-label">Consumer Demand <span class="info-btn">i<span class="tooltip tip-left">Total consumer spending as a percentage of the initial baseline. When workers lose income, spending drops, which reduces firm revenue and GDP&mdash;the demand death spiral.</span></span></span><span class="metric-value good" id="mDemand">100%</span></div>
+    </div>
+    <div class="charts">
+      <div class="chart-box"><div class="chart-title">Employment Rate <span class="info-btn">i<span class="tooltip tip-right">Tracks the % of workers employed over time. Watch for the cliff when AI crosses the cost threshold.</span></span></div><canvas id="chart1"></canvas></div>
+      <div class="chart-box"><div class="chart-title">Spending vs Capacity <span class="info-btn">i<span class="tooltip tip-left">Yellow = consumer spending, Blue = productive capacity. The gap between them is the demand shortfall that drives economic contraction.</span></span></div><canvas id="chart2"></canvas></div>
+      <div class="chart-box"><div class="chart-title">Wealth Inequality (Gini) <span class="info-btn">i<span class="tooltip tip-right">Rising Gini shows savings concentrating as unemployed workers spend down reserves while employed workers keep earning.</span></span></div><canvas id="chart3"></canvas></div>
+      <div class="chart-box"><div class="chart-title">Wage vs Profit Share <span class="info-btn">i<span class="tooltip tip-left">Green = share going to wages, Purple = share going to capital/profits. As AI replaces workers, income shifts from wages to profits.</span></span></div><canvas id="chart4"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="policies">
+  <h3>Policy Interventions</h3>
+  <div class="slider-group">
+    <div class="slider-container">
+      <label>UBI Amount <span class="info-btn">i<span class="tooltip tip-right">Universal Basic Income paid to every person each quarter, funded by tax revenue. Higher UBI sustains consumer spending but requires sufficient tax income.</span></span> <span id="vUbi">$0</span></label>
+      <input type="range" id="sUbi" min="0" max="40" step="1" value="0">
+    </div>
+    <div class="slider-container">
+      <label>Robot Tax <span class="info-btn">i<span class="tooltip">Tax on AI agents as a % of their cost. Makes automation more expensive, slowing adoption and generating revenue to fund UBI.</span></span> <span id="vTax">0%</span></label>
+      <input type="range" id="sTax" min="0" max="300" step="10" value="0">
+    </div>
+    <div class="slider-container">
+      <label>Universal Equity <span class="info-btn">i<span class="tooltip">Share of corporate profits distributed equally to all citizens as dividends. Converts AI-driven profits into broad consumer income.</span></span> <span id="vEquity">0%</span></label>
+      <input type="range" id="sEquity" min="0" max="80" step="5" value="0">
+    </div>
+    <div class="slider-container">
+      <label>AI Cost Decline <span class="info-btn">i<span class="tooltip tip-left">How fast AI gets cheaper each quarter. Higher = faster automation. At 0%, AI cost stays fixed and the economy remains stable.</span></span> <span id="vSpeed">2%/qtr</span></label>
+      <input type="range" id="sSpeed" min="0" max="8" step="0.5" value="2">
+    </div>
+  </div>
+  <div class="presets">
+    <button class="preset active" data-p="none">No Policy</button>
+    <button class="preset" data-p="ubi">UBI Only</button>
+    <button class="preset" data-p="tax">Robot Tax</button>
+    <button class="preset" data-p="equity">Universal Equity</button>
+    <button class="preset" data-p="tax+ubi">Tax-Funded UBI</button>
+    <button class="preset" data-p="all">All Policies</button>
+  </div>
+</div>
+
+<!-- Help Modal -->
+<div class="modal-overlay" id="helpModal">
+  <div class="modal">
+    <h2>AI Economy Simulator</h2>
+    <p>This simulator models what happens when AI becomes cheaper than human labor and firms begin automating jobs. It reveals the economic feedback loops that emerge and lets you test policy responses.</p>
+
+    <h3>How to Use</h3>
+    <ul>
+      <li><strong>Play/Pause</strong> &mdash; Run or pause the simulation. Each tick is one quarter.</li>
+      <li><strong>Step</strong> &mdash; Advance one quarter at a time for careful observation.</li>
+      <li><strong>Speed slider</strong> &mdash; Control how fast the simulation runs.</li>
+      <li><strong>Policy sliders</strong> &mdash; Adjust interventions at any time, even mid-run.</li>
+      <li><strong>Presets</strong> &mdash; Quick-set common policy combinations.</li>
+      <li><strong>Reset</strong> &mdash; Start over from an initial healthy economy.</li>
+      <li>Hover the <strong>i</strong> buttons for details on any metric, chart, or slider.</li>
+    </ul>
+
+    <h3>What It Reveals</h3>
+    <div class="key-insight">
+      <strong>The Demand Death Spiral:</strong> With no policy intervention, AI automation leads to mass unemployment, which destroys consumer demand, which collapses firm revenue, which contracts the entire economy. Capital owners end up with all the production capacity but no customers.
+    </div>
+    <div class="key-insight">
+      <strong>UBI Alone Is Not Enough:</strong> UBI funded by income tax fails because the tax base shrinks as workers lose jobs. It needs an alternative funding source like a robot tax.
+    </div>
+    <div class="key-insight">
+      <strong>Robot Tax Buys Time:</strong> Taxing AI raises its effective cost, slowing automation and generating revenue. But it only delays the transition rather than solving it.
+    </div>
+    <div class="key-insight">
+      <strong>Universal Equity Is the Strongest Lever:</strong> Distributing a share of corporate profits directly to citizens converts AI productivity gains into consumer spending, sustaining the economy even at very low employment.
+    </div>
+    <div class="key-insight">
+      <strong>Combined Policies Work Best:</strong> A robot-tax-funded UBI combined with universal equity can maintain a functional consumer economy even when most labor is automated.
+    </div>
+
+    <h3>The Model</h3>
+    <p>400 workers, 20 firms. AI cost declines each quarter. Firms replace human workers when AI is cheaper. Workers spend income (80% marginal propensity to consume) and draw down savings when unemployed. GDP adjusts toward total demand. Capital owners spend only 15% of profits, creating the structural demand gap at the heart of the simulation.</p>
+
+    <button class="close-btn" id="closeHelp">Got It</button>
+  </div>
+</div>
+
+<script>
+// ─── Model ───────────────────────────────────────────────────────
+const NUM_WORKERS = 400;
+const NUM_FIRMS = 20;
+const COLS = 25;
+const BASE_WAGE = 50;
+const BASE_AI_COST = 80;
+const INCOME_TAX = 0.2;
+const MPC = 0.8;           // marginal propensity to consume
+const SAVINGS_SPEND = 0.03; // unemployed spend 3% of savings/tick
+const OWNER_MPC = 0.15;    // capital owners spend little
+const AI_PROD = 1.2;       // AI 20% more productive
+
+let sim, history, running, speed, animId;
+
+function createSim() {
+  const workers = [];
+  const firms = [];
+  for (let i = 0; i < NUM_FIRMS; i++) {
+    firms.push({ humanWorkers: NUM_WORKERS / NUM_FIRMS, aiAgents: 0, profit: 0, revenue: 0 });
+  }
+  for (let i = 0; i < NUM_WORKERS; i++) {
+    workers.push({
+      employed: true,
+      firmIdx: i % NUM_FIRMS,
+      savings: 100 + Math.random() * 100,
+      income: 0,
+      spending: 0,
+    });
+  }
+  return {
+    tick: 0,
+    workers,
+    firms,
+    aiCost: BASE_AI_COST,
+    gdp: NUM_WORKERS * BASE_WAGE * 1.25, // initial GDP
+    baselineDemand: NUM_WORKERS * BASE_WAGE * MPC,
+    // policies
+    ubiAmount: 0,
+    robotTaxRate: 0,
+    equityShareRate: 0,
+    aiDeclineRate: 0.02,
+  };
+}
+
+function step(s) {
+  s.tick++;
+
+  // AI gets cheaper
+  s.aiCost = BASE_AI_COST * Math.pow(1 - s.aiDeclineRate, s.tick);
+  const effectiveAiCost = s.aiCost * (1 + s.robotTaxRate);
+
+  // ── Firms automate ──
+  let totalFired = 0;
+  for (const f of s.firms) {
+    if (effectiveAiCost < BASE_WAGE && f.humanWorkers > 0) {
+      const n = Math.max(1, Math.ceil(f.humanWorkers * 0.05));
+      const toReplace = Math.min(n, f.humanWorkers);
+      f.humanWorkers -= toReplace;
+      f.aiAgents += toReplace;
+      totalFired += toReplace;
+    }
+  }
+
+  // Fire random employed workers
+  if (totalFired > 0) {
+    const employed = [];
+    s.workers.forEach((w, i) => { if (w.employed) employed.push(i); });
+    for (let i = 0; i < totalFired && employed.length > 0; i++) {
+      const pick = Math.floor(Math.random() * employed.length);
+      s.workers[employed[pick]].employed = false;
+      s.workers[employed[pick]].firmIdx = -1;
+      employed.splice(pick, 1);
+    }
+  }
+
+  // ── Production ──
+  let totalHumans = 0, totalAI = 0;
+  for (const f of s.firms) { totalHumans += f.humanWorkers; totalAI += f.aiAgents; }
+  const totalProduction = totalHumans * 1.0 + totalAI * AI_PROD;
+
+  // ── Wages ──
+  const totalWages = totalHumans * BASE_WAGE;
+
+  // ── Tax revenue ──
+  const wageTax = totalWages * INCOME_TAX;
+  const robotTax = totalAI * s.aiCost * s.robotTaxRate;
+  const taxRevenue = wageTax + robotTax;
+
+  // ── Firm profits ──
+  const totalAiCosts = totalAI * s.aiCost;
+  const firmCosts = totalWages + totalAiCosts;
+  const totalProfits = Math.max(0, s.gdp - firmCosts);
+  for (const f of s.firms) {
+    const share = totalProduction > 0 ? (f.humanWorkers + f.aiAgents * AI_PROD) / totalProduction : 0;
+    f.revenue = s.gdp * share;
+    f.profit = f.revenue - f.humanWorkers * BASE_WAGE - f.aiAgents * s.aiCost;
+  }
+
+  // ── UBI (funded by tax revenue) ──
+  const ubiBudget = Math.min(s.ubiAmount * NUM_WORKERS, taxRevenue);
+  const perPersonUbi = ubiBudget / NUM_WORKERS;
+
+  // ── Equity dividends ──
+  const equityPool = totalProfits * s.equityShareRate;
+  const perPersonEquity = equityPool / NUM_WORKERS;
+
+  // ── Worker income & spending ──
+  let totalConsumerSpending = 0;
+  for (const w of s.workers) {
+    if (w.employed) {
+      w.income = BASE_WAGE * (1 - INCOME_TAX) + perPersonUbi + perPersonEquity;
+      w.spending = w.income * MPC;
+    } else {
+      w.income = perPersonUbi + perPersonEquity;
+      const fromSavings = w.savings * SAVINGS_SPEND;
+      w.spending = w.income * MPC + fromSavings;
+    }
+    w.savings = Math.max(0, w.savings + w.income - w.spending);
+    totalConsumerSpending += w.spending;
+  }
+
+  // ── Owner spending (profits not distributed as equity) ──
+  const ownerIncome = totalProfits * (1 - s.equityShareRate);
+  const ownerSpending = ownerIncome * OWNER_MPC;
+
+  // ── GDP adjusts toward total demand ──
+  const totalDemand = totalConsumerSpending + ownerSpending;
+  s.gdp = s.gdp * 0.85 + totalDemand * 0.15; // smooth adjustment
+
+  // ── Demand-driven layoffs: if GDP drops, firms shed positions ──
+  const targetPositions = Math.max(20, Math.round(s.gdp / (BASE_WAGE * 0.8)));
+  const currentPositions = totalHumans + totalAI;
+  if (targetPositions < currentPositions) {
+    const toShed = Math.min(currentPositions - targetPositions, Math.ceil(currentPositions * 0.03));
+    let shed = 0;
+    for (const f of s.firms) {
+      if (shed >= toShed) break;
+      if (f.aiAgents > 0) {
+        const n = Math.min(f.aiAgents, toShed - shed);
+        f.aiAgents -= n;
+        shed += n;
+      }
+    }
+  }
+
+  // ── Metrics ──
+  const employed = s.workers.filter(w => w.employed).length;
+  const employmentRate = employed / NUM_WORKERS;
+
+  const savingsArr = s.workers.map(w => w.savings).sort((a, b) => a - b);
+  const totalSavings = savingsArr.reduce((a, b) => a + b, 0);
+  let giniSum = 0;
+  for (let i = 0; i < savingsArr.length; i++) {
+    giniSum += (2 * (i + 1) - savingsArr.length - 1) * savingsArr[i];
+  }
+  const gini = totalSavings > 0 ? Math.max(0, Math.min(1, giniSum / (savingsArr.length * totalSavings))) : 0;
+
+  const wageShare = totalWages / Math.max(1, totalWages + totalProfits);
+  const profitShare = 1 - wageShare;
+  const demandRatio = totalDemand / Math.max(1, s.baselineDemand);
+
+  return {
+    tick: s.tick,
+    employmentRate,
+    gini,
+    totalConsumerSpending,
+    totalDemand,
+    demandRatio,
+    totalProduction,
+    totalProfits,
+    totalHumans,
+    totalAI,
+    aiCost: s.aiCost,
+    effectiveAiCost,
+    wageShare,
+    profitShare,
+    totalWages,
+    perPersonUbi,
+    perPersonEquity,
+    avgSavings: totalSavings / NUM_WORKERS,
+  };
+}
+
+// ─── History ─────────────────────────────────────────────────────
+function createHistory() {
+  return { employment: [], gini: [], demand: [], capacity: [], wageShare: [], profitShare: [], spending: [] };
+}
+
+// ─── Rendering ───────────────────────────────────────────────────
+const gridCanvas = document.getElementById('gridCanvas');
+const gridCtx = gridCanvas.getContext('2d');
+
+function renderGrid(s) {
+  const container = gridCanvas.parentElement;
+  const rows = Math.ceil(NUM_WORKERS / COLS);
+  const aiCount = s.firms.reduce((a, f) => a + f.aiAgents, 0);
+  const totalRows = rows + Math.ceil(aiCount / COLS) + (aiCount > 0 ? 1 : 0);
+  const maxW = container.clientWidth - 24;
+  const maxH = container.clientHeight - 24;
+  const cellSize = Math.min(Math.floor(maxW / COLS), Math.floor(maxH / totalRows), 18);
+  const gap = Math.max(1, Math.floor(cellSize * 0.15));
+  const sz = cellSize - gap;
+
+  gridCanvas.width = COLS * cellSize;
+  gridCanvas.height = totalRows * cellSize;
+
+  gridCtx.fillStyle = '#1e293b';
+  gridCtx.fillRect(0, 0, gridCanvas.width, gridCanvas.height);
+
+  // Draw workers
+  for (let i = 0; i < NUM_WORKERS; i++) {
+    const w = s.workers[i];
+    const col = i % COLS;
+    const row = Math.floor(i / COLS);
+    const x = col * cellSize;
+    const y = row * cellSize;
+
+    if (w.employed) {
+      const health = Math.min(1, w.savings / 150);
+      const r = Math.round(74 + (160 - 74) * (1 - health));
+      const g = Math.round(222 - (222 - 200) * (1 - health));
+      const b = Math.round(128 + (50 - 128) * (1 - health));
+      gridCtx.fillStyle = `rgb(${r},${g},${b})`;
+    } else if (w.savings > 10) {
+      gridCtx.fillStyle = '#ef4444';
+    } else {
+      gridCtx.fillStyle = '#7f1d1d';
+    }
+    gridCtx.fillRect(x + gap, y + gap, sz, sz);
+  }
+
+  // Draw AI agents below a separator
+  if (aiCount > 0) {
+    const sepY = rows * cellSize + Math.floor(cellSize * 0.4);
+    gridCtx.fillStyle = '#334155';
+    gridCtx.fillRect(0, sepY - 1, gridCanvas.width, 1);
+    gridCtx.fillStyle = '#475569';
+    gridCtx.font = '9px system-ui';
+    gridCtx.fillText('AI AGENTS', 4, sepY + 10);
+
+    let idx = 0;
+    for (const f of s.firms) {
+      for (let a = 0; a < f.aiAgents; a++) {
+        const col = idx % COLS;
+        const row = Math.floor(idx / COLS);
+        const x = col * cellSize;
+        const y = (rows + 1) * cellSize + row * cellSize;
+        gridCtx.fillStyle = '#38bdf8';
+        gridCtx.fillRect(x + gap, y + gap, sz, sz);
+        idx++;
+      }
+    }
+  }
+}
+
+function drawChart(canvas, datasets, yMin, yMax, fmtY) {
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+  const pad = { t: 4, r: 4, b: 16, l: 36 };
+  const pW = W - pad.l - pad.r, pH = H - pad.t - pad.b;
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + pH * i / 4;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+  }
+
+  // Y labels
+  ctx.fillStyle = '#64748b';
+  ctx.font = '9px system-ui';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const val = yMax - (yMax - yMin) * i / 4;
+    ctx.fillText(fmtY(val), pad.l - 4, pad.t + pH * i / 4 + 3);
+  }
+
+  // Lines
+  for (const ds of datasets) {
+    if (ds.data.length < 2) continue;
+    ctx.strokeStyle = ds.color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    const maxPts = 200;
+    const data = ds.data.length > maxPts ? ds.data.slice(-maxPts) : ds.data;
+    const len = Math.min(data.length, maxPts);
+    for (let i = 0; i < len; i++) {
+      const x = pad.l + pW * i / (maxPts - 1);
+      const v = Math.max(yMin, Math.min(yMax, data[i]));
+      const y = pad.t + pH * (1 - (v - yMin) / (yMax - yMin));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // X label
+  ctx.fillStyle = '#475569';
+  ctx.font = '8px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('time \u2192', W / 2, H - 2);
+}
+
+function renderCharts(h) {
+  drawChart(document.getElementById('chart1'),
+    [{ data: h.employment, color: '#4ade80' }],
+    0, 100, v => v.toFixed(0) + '%');
+
+  drawChart(document.getElementById('chart2'),
+    [{ data: h.spending, color: '#fbbf24' }, { data: h.capacity, color: '#38bdf8' }],
+    0, 120, v => v.toFixed(0) + '%');
+
+  drawChart(document.getElementById('chart3'),
+    [{ data: h.gini, color: '#f87171' }],
+    0, 1, v => v.toFixed(2));
+
+  drawChart(document.getElementById('chart4'),
+    [{ data: h.wageShare, color: '#4ade80' }, { data: h.profitShare, color: '#c084fc' }],
+    0, 100, v => v.toFixed(0) + '%');
+}
+
+function updateMetrics(m) {
+  const emp = document.getElementById('mEmployment');
+  emp.textContent = (m.employmentRate * 100).toFixed(0) + '%';
+  emp.className = 'metric-value ' + (m.employmentRate > 0.7 ? 'good' : m.employmentRate > 0.4 ? 'warn' : 'bad');
+
+  const gini = document.getElementById('mGini');
+  gini.textContent = m.gini.toFixed(2);
+  gini.className = 'metric-value ' + (m.gini < 0.3 ? 'good' : m.gini < 0.5 ? 'warn' : 'bad');
+
+  const cost = document.getElementById('mCost');
+  cost.textContent = '$' + m.effectiveAiCost.toFixed(0) + ' vs $' + BASE_WAGE;
+  cost.className = 'metric-value ' + (m.effectiveAiCost > BASE_WAGE ? 'good' : 'bad');
+
+  const dem = document.getElementById('mDemand');
+  dem.textContent = (m.demandRatio * 100).toFixed(0) + '%';
+  dem.className = 'metric-value ' + (m.demandRatio > 0.7 ? 'good' : m.demandRatio > 0.4 ? 'warn' : 'bad');
+}
+
+function getNarrative(m, s) {
+  const hasUbi = s.ubiAmount > 0;
+  const hasTax = s.robotTaxRate > 0;
+  const hasEquity = s.equityShareRate > 0;
+  const hasPolicy = hasUbi || hasTax || hasEquity;
+
+  if (m.effectiveAiCost > BASE_WAGE * 1.1) {
+    return 'AI is still too expensive ($' + m.effectiveAiCost.toFixed(0) + ') to compete with human labor ($' + BASE_WAGE + '). Economy is stable.';
+  }
+  if (m.effectiveAiCost > BASE_WAGE * 0.95) {
+    return 'AI approaching cost parity with human labor. Some firms beginning to experiment with automation.';
+  }
+
+  if (m.employmentRate > 0.85) {
+    let msg = 'AI is now cheaper than humans. Automation beginning.';
+    if (hasTax) msg += ' Robot tax is slowing adoption.';
+    return msg;
+  }
+  if (m.employmentRate > 0.6) {
+    let msg = 'Significant automation underway. Employment falling, consumer spending declining.';
+    if (hasUbi) msg += ' UBI providing $' + m.perPersonUbi.toFixed(0) + '/person from tax revenue.';
+    if (hasEquity) msg += ' Equity dividends: $' + m.perPersonEquity.toFixed(0) + '/person.';
+    return msg;
+  }
+  if (m.employmentRate > 0.3) {
+    if (!hasPolicy) return 'Demand death spiral: fewer workers \u2192 less spending \u2192 less revenue \u2192 more automation. The Ford feedback loop has broken.';
+    let msg = 'Heavy automation. ';
+    if (m.demandRatio > 0.5) msg += 'Policies maintaining partial demand floor. ';
+    else msg += 'Demand falling despite interventions. ';
+    if (hasUbi && m.perPersonUbi < s.ubiAmount * 0.5) msg += 'UBI underfunded \u2014 tax base shrinking with employment. ';
+    if (hasTax && hasUbi) msg += 'Robot tax generating revenue to fund UBI. ';
+    if (hasEquity) msg += 'Universal equity sharing ' + (s.equityShareRate * 100).toFixed(0) + '% of profits.';
+    return msg;
+  }
+
+  if (!hasPolicy) return 'Economy collapsed. Most jobs automated, consumer demand near zero. Capital owners have the production but no customers. This is the end state without intervention.';
+
+  if (m.demandRatio > 0.5) {
+    return 'Most labor is AI, but policies are sustaining the consumer economy. ' +
+      (hasEquity ? 'Universal equity converts AI profits into consumer spending. ' : '') +
+      (hasUbi && hasTax ? 'Robot-tax-funded UBI maintains a consumption floor.' : '');
+  }
+
+  return 'Severe displacement. Current policies are insufficient to maintain consumer demand. Consider combining robot tax (to fund UBI) with universal equity (to share AI profits).';
+}
+
+// ─── UI ──────────────────────────────────────────────────────────
+function readPolicies() {
+  sim.ubiAmount = +document.getElementById('sUbi').value;
+  sim.robotTaxRate = +document.getElementById('sTax').value / 100;
+  sim.equityShareRate = +document.getElementById('sEquity').value / 100;
+  sim.aiDeclineRate = +document.getElementById('sSpeed').value / 100;
+
+  document.getElementById('vUbi').textContent = '$' + sim.ubiAmount;
+  document.getElementById('vTax').textContent = (+document.getElementById('sTax').value) + '%';
+  document.getElementById('vEquity').textContent = (+document.getElementById('sEquity').value) + '%';
+  document.getElementById('vSpeed').textContent = (+document.getElementById('sSpeed').value) + '%/qtr';
+}
+
+const presets = {
+  none:    { sUbi: 0, sTax: 0, sEquity: 0 },
+  ubi:     { sUbi: 20, sTax: 0, sEquity: 0 },
+  tax:     { sUbi: 0, sTax: 100, sEquity: 0 },
+  equity:  { sUbi: 0, sTax: 0, sEquity: 50 },
+  'tax+ubi': { sUbi: 25, sTax: 150, sEquity: 0 },
+  all:     { sUbi: 20, sTax: 100, sEquity: 40 },
+};
+
+document.querySelectorAll('.preset').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.preset').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const p = presets[btn.dataset.p];
+    for (const [id, val] of Object.entries(p)) {
+      document.getElementById(id).value = val;
+    }
+    readPolicies();
+  });
+});
+
+document.querySelectorAll('.slider-container input').forEach(el => {
+  el.addEventListener('input', () => {
+    document.querySelectorAll('.preset').forEach(b => b.classList.remove('active'));
+    readPolicies();
+  });
+});
+
+function doStep() {
+  readPolicies();
+  const m = step(sim);
+  history.employment.push(m.employmentRate * 100);
+  history.gini.push(m.gini);
+  history.spending.push(m.demandRatio * 100);
+  history.capacity.push(m.totalProduction / (NUM_WORKERS * 1.0) * 100);
+  history.wageShare.push(m.wageShare * 100);
+  history.profitShare.push(m.profitShare * 100);
+
+  renderGrid(sim);
+  renderCharts(history);
+  updateMetrics(m);
+  document.getElementById('narrative').textContent = getNarrative(m, sim);
+  document.getElementById('tickDisplay').textContent = 'Quarter ' + sim.tick;
+}
+
+function reset() {
+  sim = createSim();
+  history = createHistory();
+  const m = {
+    employmentRate: 1, gini: 0.12, effectiveAiCost: BASE_AI_COST,
+    demandRatio: 1, perPersonUbi: 0, perPersonEquity: 0,
+    totalProduction: NUM_WORKERS, wageShare: 0.8, profitShare: 0.2,
+    totalHumans: NUM_WORKERS, totalAI: 0, aiCost: BASE_AI_COST,
+    totalWages: NUM_WORKERS * BASE_WAGE, totalProfits: 0,
+  };
+  renderGrid(sim);
+  updateMetrics(m);
+  document.getElementById('narrative').textContent = 'Economy initialized. All workers employed. AI is still too expensive to compete with human labor.';
+  document.getElementById('tickDisplay').textContent = 'Quarter 0';
+  // Push initial data point
+  history.employment.push(100);
+  history.gini.push(0.12);
+  history.spending.push(100);
+  history.capacity.push(100);
+  history.wageShare.push(80);
+  history.profitShare.push(20);
+  renderCharts(history);
+}
+
+// ─── Loop ────────────────────────────────────────────────────────
+running = true;
+speed = 5;
+let lastTick = 0;
+
+function loop(ts) {
+  animId = requestAnimationFrame(loop);
+  speed = +document.getElementById('speedSlider').value;
+  if (!running) return;
+  const interval = 1000 / speed;
+  if (ts - lastTick < interval) return;
+  lastTick = ts;
+  doStep();
+}
+
+document.getElementById('playBtn').addEventListener('click', () => {
+  running = !running;
+  const btn = document.getElementById('playBtn');
+  btn.textContent = running ? '\u23F8 Pause' : '\u25B6 Play';
+  btn.classList.toggle('active', running);
+});
+
+document.getElementById('stepBtn').addEventListener('click', () => {
+  running = false;
+  document.getElementById('playBtn').textContent = '\u25B6 Play';
+  document.getElementById('playBtn').classList.remove('active');
+  doStep();
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => { reset(); });
+
+// ─── Help modal ─────────────────────────────────────────────────
+document.getElementById('helpBtn').addEventListener('click', () => {
+  document.getElementById('helpModal').classList.add('open');
+});
+document.getElementById('closeHelp').addEventListener('click', () => {
+  document.getElementById('helpModal').classList.remove('open');
+});
+document.getElementById('helpModal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+});
+
+// ─── Init ────────────────────────────────────────────────────────
+reset();
+readPolicies();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

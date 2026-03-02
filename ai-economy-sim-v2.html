@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Economy Simulator</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #111; color: #e0e0e0; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 20px; background: #1a1a1a; border-bottom: 1px solid #333;
+}
+header h1 { font-size: 18px; font-weight: 600; color: #fff; }
+header h1 span { color: #808080; font-weight: 400; font-size: 13px; margin-left: 8px; }
+.controls { display: flex; align-items: center; gap: 8px; }
+.controls button {
+  background: #222; border: 1px solid #444; color: #e0e0e0;
+  padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: background 0.15s;
+}
+.controls button:hover { background: #333; }
+.controls button.active { background: #8b6914; border-color: #d4a017; color: #fff; }
+.controls .tick-display { color: #999; font-size: 13px; min-width: 100px; }
+.speed-control { display: flex; align-items: center; gap: 4px; color: #999; font-size: 12px; }
+.speed-control input[type="range"] { width: 60px; }
+
+/* ─── Optimizer Section ─── */
+.optimizer {
+  background: #0d0d0d; border-top: 2px solid #d4a017; padding: 20px;
+}
+.optimizer h2 {
+  font-size: 16px; color: #d4a017; margin-bottom: 4px;
+  display: flex; align-items: center; gap: 10px;
+}
+.optimizer h2 .tag { background: #2a2000; color: #d4a017; font-size: 10px; padding: 2px 8px; border-radius: 3px; }
+.optimizer .subtitle { font-size: 12px; color: #808080; margin-bottom: 16px; }
+.opt-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 16px; }
+.opt-chart-box {
+  background: #1a1a1a; border-radius: 8px; border: 1px solid #333; padding: 12px;
+}
+.opt-chart-box .chart-label { font-size: 10px; color: #808080; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.opt-chart-box canvas { width: 100%; height: 260px; cursor: crosshair; }
+.opt-right { display: flex; flex-direction: column; gap: 12px; }
+
+.comparison { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.comp-card {
+  background: #1a1a1a; border-radius: 8px; border: 1px solid #333; padding: 12px;
+}
+.comp-card.optimal { border-color: #d4a017; background: #1a1700; }
+.comp-card .card-title { font-size: 10px; color: #808080; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.comp-card.optimal .card-title { color: #d4a017; }
+.comp-row { display: flex; justify-content: space-between; font-size: 11px; padding: 3px 0; border-bottom: 1px solid #1a1a1a; }
+.comp-card.optimal .comp-row { border-color: #2a2000; }
+.comp-row .label { color: #999; }
+.comp-row .val { font-weight: 600; }
+.comp-row .val.good { color: #ccc; }
+.comp-row .val.gold { color: #f5c518; }
+.comp-row .val.bad { color: #666; }
+
+.insight-box {
+  background: #1a1700; border: 1px solid #333; border-left: 3px solid #d4a017;
+  border-radius: 6px; padding: 12px 16px; font-size: 13px; color: #ccc; line-height: 1.6;
+}
+.insight-box strong { color: #f5c518; }
+
+.heatmap-box { position: relative; }
+.heatmap-box canvas { width: 100%; height: 200px; cursor: crosshair; }
+.heatmap-legend { display: flex; justify-content: space-between; font-size: 9px; color: #808080; margin-top: 4px; }
+
+.opt-btn {
+  background: #b8860b; border: none; color: #fff; padding: 8px 20px;
+  border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+}
+.opt-btn:hover { background: #d4a017; }
+.opt-btn:disabled { background: #333; color: #666; cursor: default; }
+
+/* ─── Simulation Section ─── */
+.sim-section { border-top: 1px solid #333; }
+.sim-section h3 {
+  font-size: 12px; color: #808080; text-transform: uppercase; letter-spacing: 0.5px;
+  padding: 12px 20px 0; cursor: pointer; user-select: none;
+}
+.sim-section h3:hover { color: #bbb; }
+.main { display: grid; grid-template-columns: 1fr 1fr; gap: 0; height: 420px; }
+.left { padding: 16px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid #222; }
+.right { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.viz-container {
+  background: #1a1a1a; border-radius: 8px; border: 1px solid #333;
+  padding: 12px; flex: 1; display: flex; align-items: center; justify-content: center;
+}
+.viz-container canvas { image-rendering: pixelated; }
+.legend { display: flex; gap: 16px; justify-content: center; font-size: 11px; color: #999; }
+.legend-item { display: flex; align-items: center; gap: 4px; }
+.dot { width: 10px; height: 10px; border-radius: 2px; }
+.dot.employed { background: #d4a017; }
+.dot.unemployed { background: #555; }
+.dot.ai { background: #888; }
+.dot.depleted { background: #2a2a2a; }
+.narrative {
+  background: #1a1a1a; border-radius: 6px; padding: 10px 14px;
+  font-size: 12px; color: #ccc; line-height: 1.5; min-height: 36px;
+  border-left: 3px solid #d4a017;
+}
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.metric { background: #1a1a1a; border-radius: 6px; padding: 8px 10px; border: 1px solid #333; }
+.metric-label { display: block; font-size: 10px; color: #808080; text-transform: uppercase; letter-spacing: 0.5px; }
+.metric-value { display: block; font-size: 18px; font-weight: 700; margin-top: 2px; }
+.metric-value.good { color: #f5c518; } .metric-value.warn { color: #d4a017; }
+.metric-value.bad { color: #666; } .metric-value.neutral { color: #e0e0e0; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; }
+.chart-box {
+  background: #1a1a1a; border-radius: 6px; border: 1px solid #333;
+  padding: 8px; display: flex; flex-direction: column;
+}
+.chart-box .chart-title { font-size: 10px; color: #808080; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.chart-box canvas { width: 100%; flex: 1; }
+
+.policies {
+  background: #1a1a1a; border-top: 1px solid #333; padding: 14px 20px;
+}
+.policies h3 { font-size: 12px; color: #808080; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; cursor: default; }
+.slider-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 12px; }
+.slider-container label {
+  display: flex; justify-content: space-between; font-size: 12px; color: #999; margin-bottom: 4px;
+}
+.slider-container label span { color: #e0e0e0; font-weight: 600; }
+input[type="range"] {
+  -webkit-appearance: none; width: 100%; height: 4px; background: #333;
+  border-radius: 2px; outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; background: #d4a017;
+  border-radius: 50%; cursor: pointer; border: 2px solid #1a1a1a;
+}
+.presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.preset {
+  background: #111; border: 1px solid #333; color: #999;
+  padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; transition: all 0.15s;
+}
+.preset:hover { border-color: #d4a017; color: #e0e0e0; }
+.preset.active { background: #2a2000; border-color: #d4a017; color: #f5c518; }
+
+/* ─── Sensitivity Section ─── */
+.sensitivity { background: #0d0d0d; border-top: 2px solid #888; padding: 20px; }
+.sensitivity h2 {
+  font-size: 16px; color: #ccc; margin-bottom: 4px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sensitivity h2 .tag { background: #2a2a2a; color: #bbb; font-size: 10px; padding: 2px 8px; border-radius: 3px; }
+.sensitivity .subtitle { font-size: 12px; color: #808080; margin-bottom: 16px; }
+.sens-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.sens-chart {
+  background: #1a1a1a; border-radius: 8px; border: 1px solid #333; padding: 10px;
+}
+.sens-chart .title { font-size: 10px; color: #808080; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.sens-chart canvas { width: 100%; height: 180px; }
+
+/* ─── Info Modal ─── */
+.info-btn {
+  background: #1a1a1a; border: 1px solid #444; color: #999;
+  padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  font-weight: 600; transition: all 0.15s;
+}
+.info-btn:hover { background: #333; color: #e0e0e0; border-color: #d4a017; }
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+  z-index: 1000; justify-content: center; align-items: flex-start;
+  padding: 40px 20px; overflow-y: auto;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: #1a1a1a; border: 1px solid #333; border-radius: 12px;
+  max-width: 780px; width: 100%; padding: 32px 36px; position: relative;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.6);
+}
+.modal-close {
+  position: absolute; top: 12px; right: 16px; background: none; border: none;
+  color: #666; font-size: 22px; cursor: pointer; padding: 4px 8px;
+}
+.modal-close:hover { color: #fff; }
+.modal h2 { font-size: 20px; color: #fff; margin-bottom: 6px; font-weight: 700; }
+.modal .modal-sub { font-size: 13px; color: #808080; margin-bottom: 20px; font-style: italic; }
+.modal h3 { font-size: 14px; color: #d4a017; margin: 20px 0 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+.modal p { font-size: 13px; color: #ccc; line-height: 1.7; margin-bottom: 10px; }
+.modal strong { color: #fff; }
+.modal em { color: #f5c518; font-style: normal; }
+.modal .highlight {
+  background: #1a1700; border-left: 3px solid #d4a017; padding: 12px 16px;
+  border-radius: 0 6px 6px 0; margin: 14px 0; font-size: 13px; line-height: 1.7;
+}
+.modal .highlight strong { color: #f5c518; }
+.modal .data-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 14px 0; }
+.modal .data-cell {
+  background: #111; border: 1px solid #333; border-radius: 6px; padding: 10px;
+  text-align: center;
+}
+.modal .data-cell .dc-label { font-size: 10px; color: #808080; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.modal .data-cell .dc-val { font-size: 18px; font-weight: 700; display: block; }
+.modal .data-cell .dc-val.gold { color: #f5c518; }
+.modal .data-cell .dc-val.green { color: #ccc; }
+.modal .data-cell .dc-val.red { color: #666; }
+.modal .data-cell .dc-note { font-size: 10px; color: #808080; display: block; margin-top: 2px; }
+.modal hr { border: none; border-top: 1px solid #333; margin: 18px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Economy Simulator <span>Policy Intervention Sandbox</span></h1>
+  <div class="controls">
+    <button class="info-btn" id="infoBtn">Info</button>
+    <button id="playBtn">&#9654; Play</button>
+    <button id="stepBtn">Step</button>
+    <button id="resetBtn">Reset</button>
+    <div class="speed-control">Spd <input type="range" id="speedSlider" min="1" max="30" value="8"></div>
+    <div class="tick-display" id="tickDisplay">Quarter 0</div>
+  </div>
+</header>
+
+<!-- ═══ OPTIMIZER ═══ -->
+<div class="optimizer" id="optimizerSection">
+  <h2>Profit Maximization Analysis <span class="tag">OPTIMIZER</span></h2>
+  <div class="subtitle">What redistribution level maximizes capital owners' retained profits? Sweeps 10,000+ scenarios to find the answer.</div>
+  <div style="margin-bottom:14px"><button class="opt-btn" id="runOptBtn">Run Optimizer</button> <span id="optStatus" style="font-size:12px;color:#808080;margin-left:8px;"></span></div>
+
+  <div class="opt-grid">
+    <div class="opt-chart-box">
+      <div class="chart-label">The Redistribution Curve &mdash; Owner Profit vs Equity Share</div>
+      <canvas id="frontierChart"></canvas>
+    </div>
+    <div class="opt-right">
+      <div class="opt-chart-box heatmap-box">
+        <div class="chart-label">Profit Landscape &mdash; Equity Share vs Robot Tax</div>
+        <canvas id="heatmapChart"></canvas>
+        <div class="heatmap-legend"><span>Low profit</span><span>High profit</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="comparison" id="compCards">
+    <div class="comp-card" id="compNone"><div class="card-title">Laissez-Faire (No Policy)</div><div id="compNoneBody"></div></div>
+    <div class="comp-card optimal" id="compOpt"><div class="card-title">Profit-Maximizing Policy</div><div id="compOptBody"></div></div>
+    <div class="comp-card" id="compSocial"><div class="card-title">High Redistribution (60% equity)</div><div id="compSocialBody"></div></div>
+  </div>
+
+  <div class="insight-box" id="insightBox" style="margin-top:14px">
+    Click <strong>Run Optimizer</strong> to sweep the parameter space and find the profit-maximizing redistribution level.
+  </div>
+</div>
+
+<!-- ═══ SENSITIVITY ANALYSIS ═══ -->
+<div class="sensitivity" id="sensitivitySection">
+  <h2>Sensitivity Analysis <span class="tag">ROBUSTNESS</span></h2>
+  <div class="subtitle">How robust is the optimal redistribution level? Each chart varies one parameter while holding others at baseline. Mustard = optimal equity %, white = owner profit.</div>
+  <div style="margin-bottom:14px"><button class="opt-btn" id="runSensBtn" style="background:#555">Run Sensitivity Analysis</button> <span id="sensStatus" style="font-size:12px;color:#808080;margin-left:8px;"></span></div>
+  <div class="sens-grid" id="sensGrid"></div>
+  <div class="insight-box" id="sensInsightBox" style="border-left-color:#888">
+    Click <strong>Run Sensitivity Analysis</strong> to test how the optimal changes across parameter ranges.
+  </div>
+</div>
+
+<!-- ═══ LIVE SIMULATION ═══ -->
+<div class="sim-section">
+  <h3 id="simToggle">&#9660; Live Simulation &mdash; click to explore scenarios interactively</h3>
+  <div id="simBody">
+    <div class="main">
+      <div class="left">
+        <div class="viz-container"><canvas id="gridCanvas"></canvas></div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot employed"></span> Employed</span>
+          <span class="legend-item"><span class="dot unemployed"></span> Unemployed</span>
+          <span class="legend-item"><span class="dot depleted"></span> Destitute</span>
+          <span class="legend-item"><span class="dot ai"></span> AI Agent</span>
+        </div>
+        <div class="narrative" id="narrative">Economy initialized. Press Play or Run Optimizer above.</div>
+      </div>
+      <div class="right">
+        <div class="metrics">
+          <div class="metric"><span class="metric-label">Employment</span><span class="metric-value good" id="mEmployment">100%</span></div>
+          <div class="metric"><span class="metric-label">Inequality (Gini)</span><span class="metric-value good" id="mGini">0.12</span></div>
+          <div class="metric"><span class="metric-label">AI vs Human Cost</span><span class="metric-value neutral" id="mCost">$80 vs $50</span></div>
+          <div class="metric"><span class="metric-label">Consumer Demand</span><span class="metric-value good" id="mDemand">100%</span></div>
+        </div>
+        <div class="charts">
+          <div class="chart-box"><div class="chart-title">Employment Rate</div><canvas id="chart1"></canvas></div>
+          <div class="chart-box"><div class="chart-title">Consumer Spending vs Capacity</div><canvas id="chart2"></canvas></div>
+          <div class="chart-box"><div class="chart-title">Wealth Inequality (Gini)</div><canvas id="chart3"></canvas></div>
+          <div class="chart-box"><div class="chart-title">Wage Share vs Profit Share</div><canvas id="chart4"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="policies">
+      <h3>Policy Interventions</h3>
+      <div class="slider-group">
+        <div class="slider-container"><label>UBI Amount <span id="vUbi">$0</span></label><input type="range" id="sUbi" min="0" max="40" step="1" value="0"></div>
+        <div class="slider-container"><label>Robot Tax (on output) <span id="vTax">0%</span></label><input type="range" id="sTax" min="0" max="50" step="2" value="0"></div>
+        <div class="slider-container"><label>Universal Equity <span id="vEquity">0%</span></label><input type="range" id="sEquity" min="0" max="80" step="5" value="0"></div>
+        <div class="slider-container"><label>AI Cost Decline <span id="vSpeed">2%/qtr</span></label><input type="range" id="sSpeed" min="0" max="8" step="0.5" value="2"></div>
+      </div>
+      <div class="presets">
+        <button class="preset active" data-p="none">No Policy</button>
+        <button class="preset" data-p="ubi">UBI Only</button>
+        <button class="preset" data-p="tax">Robot Tax</button>
+        <button class="preset" data-p="equity">Universal Equity</button>
+        <button class="preset" data-p="tax+ubi">Tax-Funded UBI</button>
+        <button class="preset" data-p="all">All Policies</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ INFO MODAL ═══ -->
+<div class="modal-overlay" id="infoModal">
+<div class="modal">
+<button class="modal-close" id="modalClose">&times;</button>
+
+<h2>The Redistribution Curve</h2>
+<p class="modal-sub">Why mass automation requires mass consumption &mdash; and what that means for policy</p>
+
+<h3>The historical pattern</h3>
+<p>Every major productivity revolution has followed the same logic: <strong>mass production requires mass consumption</strong>. When Ford built the assembly line, he didn't just need efficient factories &mdash; he needed customers who could afford cars. The $5/day wage wasn't charity; it was demand creation. Mass-produced goods like Coca-Cola, movies, and automobiles generate far more total revenue than hand-crafted luxuries or niche entertainment like opera. <em>Scale of production needs scale of consumption.</em></p>
+
+<p>Historically, this worked because productivity gains flowed to workers as wages. Workers bought the things they made. The circular flow &mdash; wages &rarr; spending &rarr; revenue &rarr; wages &mdash; sustained itself.</p>
+
+<h3>Why AI breaks this</h3>
+<p>AI is different from every previous technology in one critical respect: <strong>those who own the means of production also own the workforce</strong>. Agents build agents. Robots build robots. When a factory automated in the 1950s, it still needed humans to design, maintain, and manage the machines. When an AI system automates in the 2020s, it can increasingly design, maintain, and improve <em>itself</em>.</p>
+
+<p>This breaks the historical feedback loop. Productivity gains no longer flow to workers as wages &mdash; they flow to capital owners as profit. But profit without customers is worthless. An economy of pure production with no consumption collapses, no matter how efficient it is.</p>
+
+<div class="highlight">
+<strong>The paradox:</strong> The more capable AI becomes, the more it needs consumers who can afford to buy what it produces. But the more capable AI becomes, the fewer workers earn wages to consume with. Without intervention, this is a death spiral.
+</div>
+
+<h3>What this model shows</h3>
+<p>This simulator models the AI economy as a circular flow: firms produce, workers/consumers spend, spending becomes revenue, revenue funds wages and profits. We then sweep thousands of policy combinations to find what <strong>maximises capital owners' retained profits</strong> &mdash; not social welfare, not equality, but pure owner self-interest.</p>
+
+<div class="data-grid" id="infoDataGrid">
+  <div class="data-cell">
+    <span class="dc-label">No Policy</span>
+    <span class="dc-val red" id="infoNoProfit">$0</span>
+    <span class="dc-note">owner profit/qtr</span>
+  </div>
+  <div class="data-cell">
+    <span class="dc-label">Profit-Maximising</span>
+    <span class="dc-val gold" id="infoOptProfit">$30,896</span>
+    <span class="dc-note">owner profit/qtr</span>
+  </div>
+  <div class="data-cell">
+    <span class="dc-label">Pre-AI Baseline</span>
+    <span class="dc-val green" id="infoBaseProfit">$5,000</span>
+    <span class="dc-note">owner profit/qtr</span>
+  </div>
+</div>
+
+<p>The result is a <em>redistribution curve</em> &mdash; a mirror image of the Laffer curve. Where the Laffer curve shows that cutting taxes can increase tax revenue, this curve shows that <strong>increasing redistribution can increase private profit</strong>. Both zero redistribution and total redistribution yield zero profit; the optimum is in between.</p>
+
+<h3>The optimal policy mix</h3>
+<p>The profit-maximising policy combines two mechanisms:</p>
+<p><strong>1. Robot tax on AI output value (~50%)</strong> &mdash; A tax on the productive value of AI, not its cost. As AI gets cheaper, a cost-based tax generates less revenue. An output-value tax stays robust because it taxes what AI <em>produces</em>, not what it <em>costs</em>. This generates a guaranteed revenue floor that funds UBI, giving consumers basic purchasing power even when no jobs exist.</p>
+<p><strong>2. Universal equity (~10&ndash;15% profit share)</strong> &mdash; A share of profits distributed to all citizens. This creates an <em>accelerator effect</em>: consumer spending rises, which boosts GDP, which generates more profit than was given away. At the optimum, each dollar of equity sharing generates more than a dollar of additional profit through increased demand.</p>
+
+<div class="highlight">
+<strong>The core finding:</strong> Capital owners earn <em>6x their pre-AI profit</em> with the right redistribution, versus <em>zero</em> without it. Redistribution isn't a cost to capital &mdash; it's the mechanism that makes AI profits possible. You can't sell to people who can't buy.
+</div>
+
+<h3>Robustness</h3>
+<p>The sensitivity analysis varies six key model parameters independently. Across <strong>38 parameter combinations</strong>, a non-zero redistribution level is profit-maximising in <strong>87% of scenarios</strong>. The optimal equity share ranges from 0% to 36% depending on assumptions, but the qualitative direction is consistent: <em>some redistribution always beats none.</em></p>
+
+<p>The finding is <strong>most sensitive to AI productivity</strong>: as AI becomes 3&ndash;5x more productive than humans, the optimal equity share rises to 26&ndash;36%. The more capable the AI, the stronger the case for redistribution &mdash; even from a purely capitalist perspective. The finding is <strong>least sensitive to the speed of AI adoption</strong>: it changes <em>when</em> redistribution becomes necessary, not <em>whether</em>.</p>
+
+<p>The only scenarios where zero redistribution is optimal are when capital owners already spend a large share of their income (&gt;30%) or when the financial system is extremely efficient at converting savings to investment (&gt;70%). Neither is realistic for concentrated wealth.</p>
+
+<hr>
+
+<p style="color:#666; font-size:11px; line-height:1.6;">
+<strong>Model:</strong> 400 workers, 20 firms, Keynesian circular flow with variable MPC (diminishing marginal utility), demand-sensitive investment (accelerator principle), AI productivity at 1.2x human baseline, 300-quarter convergence. Optimizer sweeps ~10,000 policy combinations (equity 0&ndash;80%, robot tax 0&ndash;50%, UBI $0&ndash;$40). Sensitivity analysis sweeps 6 parameters across 38 scenarios. This is a toy model &mdash; directionally informative, not precisely calibrated. The key structural insight (mass automation requires mass consumption, which requires redistribution when labour = capital) is robust to parameter choices.
+</p>
+
+</div>
+</div>
+
+<script>
+// ─── Constants ───────────────────────────────────────────────────
+const NUM_WORKERS = 400;
+const NUM_FIRMS = 20;
+const COLS = 25;
+const BASE_WAGE = 50;
+const BASE_AI_COST = 80;
+const INCOME_TAX = 0.2;
+const MPC = 0.8;
+const SAVINGS_SPEND = 0.03;
+const OWNER_MPC = 0.20;       // capital owners spend 20% of income
+const AI_PROD = 1.2;
+const SAVINGS_RECYCLE = 0.60; // banking system recycles 60% of savings as investment
+const SUBSISTENCE = 5;        // minimum spending IF you have the funds
+const INITIAL_GDP = NUM_WORKERS * BASE_WAGE * 1.25;
+const REF_INCOME = BASE_WAGE * (1 - INCOME_TAX); // $40 pre-AI take-home wage
+const MPC_ELASTICITY = 0.2;   // how much MPC rises for low-income (diminishing marginal utility)
+
+// ─── Color palette ──────────────────────────────────────────────
+const COL = {
+  mustard: '#d4a017', mustardBright: '#f5c518', mustardDark: '#8b6914',
+  white: '#ffffff', light: '#ccc', mid: '#888', dim: '#555', dark: '#333',
+  bg: '#1a1a1a', bgDeep: '#111',
+};
+
+// ─── Live Simulation Model ──────────────────────────────────────
+let sim, history, running = false, animId;
+
+function createSim() {
+  const workers = [], firms = [];
+  for (let i = 0; i < NUM_FIRMS; i++)
+    firms.push({ humanWorkers: NUM_WORKERS / NUM_FIRMS, aiAgents: 0, profit: 0 });
+  for (let i = 0; i < NUM_WORKERS; i++)
+    workers.push({ employed: true, firmIdx: i % NUM_FIRMS, savings: 100 + Math.random() * 100, income: 0, spending: 0 });
+  return { tick: 0, workers, firms, aiCost: BASE_AI_COST, gdp: INITIAL_GDP,
+    ubiAmount: 0, robotTaxRate: 0, equityShareRate: 0, aiDeclineRate: 0.02 };
+}
+
+function step(s) {
+  s.tick++;
+  s.aiCost = BASE_AI_COST * Math.pow(1 - s.aiDeclineRate, s.tick);
+  const effectiveAiCost = s.aiCost + AI_PROD * BASE_WAGE * s.robotTaxRate;
+
+  let totalFired = 0;
+  for (const f of s.firms) {
+    if (effectiveAiCost < BASE_WAGE && f.humanWorkers > 0) {
+      const n = Math.min(Math.max(1, Math.ceil(f.humanWorkers * 0.05)), f.humanWorkers);
+      f.humanWorkers -= n; f.aiAgents += n; totalFired += n;
+    }
+  }
+  if (totalFired > 0) {
+    const emp = []; s.workers.forEach((w, i) => { if (w.employed) emp.push(i); });
+    for (let i = 0; i < totalFired && emp.length > 0; i++) {
+      const pick = Math.floor(Math.random() * emp.length);
+      s.workers[emp[pick]].employed = false; s.workers[emp[pick]].firmIdx = -1;
+      emp.splice(pick, 1);
+    }
+  }
+
+  let totalHumans = 0, totalAI = 0;
+  for (const f of s.firms) { totalHumans += f.humanWorkers; totalAI += f.aiAgents; }
+  const totalProduction = totalHumans + totalAI * AI_PROD;
+  const totalWages = totalHumans * BASE_WAGE;
+  const totalAiCosts = totalAI * s.aiCost;
+  const grossProfit = Math.max(0, s.gdp - totalWages - totalAiCosts);
+
+  const aiOutputValue = totalAI * AI_PROD * BASE_WAGE;
+  const robotTaxRev = aiOutputValue * s.robotTaxRate;
+  const taxRev = totalWages * INCOME_TAX + robotTaxRev;
+  const ubiBudget = Math.min(s.ubiAmount * NUM_WORKERS, taxRev);
+  const perUbi = ubiBudget / NUM_WORKERS;
+  const perEquity = grossProfit * s.equityShareRate / NUM_WORKERS;
+
+  let totalConsumerSpending = 0, totalConsumerSavings = 0;
+  for (const w of s.workers) {
+    if (w.employed) {
+      w.income = BASE_WAGE * (1 - INCOME_TAX) + perUbi + perEquity;
+    } else {
+      w.income = perUbi + perEquity;
+    }
+    const wMpc = Math.min(0.95, MPC * Math.pow(REF_INCOME / Math.max(1, w.income), MPC_ELASTICITY));
+    const desired = w.income * wMpc + (w.employed ? 0 : w.savings * SAVINGS_SPEND);
+    const available = w.income + w.savings * 0.08;
+    w.spending = Math.min(Math.max(desired, Math.min(SUBSISTENCE, available)), available);
+    const saved = w.income - w.spending;
+    w.savings = Math.max(0, w.savings + saved);
+    totalConsumerSpending += w.spending;
+    totalConsumerSavings += Math.max(0, saved);
+  }
+
+  const ownerIncome = grossProfit * (1 - s.equityShareRate);
+  const ownerSpending = ownerIncome * OWNER_MPC;
+  const ownerSavings = ownerIncome * (1 - OWNER_MPC);
+  const capacity = totalProduction * BASE_WAGE * 1.5;
+  const allSavings = Math.max(0, totalConsumerSavings + ownerSavings);
+  const demandSignal = Math.min(1, totalConsumerSpending / Math.max(1, s.gdp * 0.5));
+  const investment = allSavings * SAVINGS_RECYCLE * demandSignal;
+  const totalDemand = totalConsumerSpending + ownerSpending + investment;
+
+  s.gdp = s.gdp * 0.5 + Math.min(totalDemand, capacity) * 0.5;
+  s.gdp = Math.max(1, s.gdp);
+
+  const targetPos = Math.max(10, Math.round(s.gdp / (BASE_WAGE * 0.8)));
+  const curPos = totalHumans + totalAI;
+  if (targetPos < curPos) {
+    const toShed = Math.min(curPos - targetPos, Math.ceil(curPos * 0.03));
+    let shed = 0;
+    for (const f of s.firms) { if (shed >= toShed) break; const n = Math.min(f.aiAgents, toShed - shed); f.aiAgents -= n; shed += n; }
+  }
+
+  const employed = s.workers.filter(w => w.employed).length;
+  const employmentRate = employed / NUM_WORKERS;
+  const savingsArr = s.workers.map(w => w.savings).sort((a, b) => a - b);
+  const sumSavings = savingsArr.reduce((a, b) => a + b, 0);
+  let giniSum = 0;
+  for (let i = 0; i < savingsArr.length; i++) giniSum += (2 * (i + 1) - savingsArr.length - 1) * savingsArr[i];
+  const gini = sumSavings > 0 ? Math.max(0, Math.min(1, giniSum / (savingsArr.length * sumSavings))) : 0;
+  const wageShare = totalWages / Math.max(1, totalWages + grossProfit);
+
+  return {
+    tick: s.tick, employmentRate, gini, totalConsumerSpending, totalDemand,
+    demandRatio: totalDemand / INITIAL_GDP, totalProduction, totalProfits: grossProfit,
+    totalHumans, totalAI, aiCost: s.aiCost, effectiveAiCost,
+    wageShare, profitShare: 1 - wageShare, totalWages,
+    perPersonUbi: perUbi, perPersonEquity: perEquity,
+    ownerRetained: ownerIncome, avgSavings: sumSavings / NUM_WORKERS,
+  };
+}
+
+// ─── Fast Steady-State Sim (for optimizer) ──────────────────────
+function fastSteadyState(eqShare, rTax, ubi, aiDecline) {
+  let gdp = INITIAL_GDP, humans = NUM_WORKERS, ai = 0, avgSav = 150;
+  const TICKS = 300;
+
+  for (let t = 1; t <= TICKS; t++) {
+    const aiCost = BASE_AI_COST * Math.pow(1 - aiDecline, t);
+    const effCost = aiCost + AI_PROD * BASE_WAGE * rTax;
+
+    if (effCost < BASE_WAGE && humans > 0) {
+      const n = Math.min(Math.max(1, Math.ceil(humans * 0.05)), humans);
+      humans -= n; ai += n;
+    }
+
+    const wages = humans * BASE_WAGE;
+    const aiCosts = ai * aiCost;
+    const gross = Math.max(0, gdp - wages - aiCosts);
+
+    const aiOutputVal = ai * AI_PROD * BASE_WAGE;
+    const taxRev = wages * INCOME_TAX + aiOutputVal * rTax;
+    const ubiPer = Math.min(ubi * NUM_WORKERS, taxRev) / NUM_WORKERS;
+    const eqPer = gross * eqShare / NUM_WORKERS;
+
+    const unemp = NUM_WORKERS - humans;
+    const empInc = BASE_WAGE * (1 - INCOME_TAX) + ubiPer + eqPer;
+    const unempInc = ubiPer + eqPer;
+
+    const empMPC = Math.min(0.95, MPC * Math.pow(REF_INCOME / Math.max(1, empInc), MPC_ELASTICITY));
+    const unempMPC = Math.min(0.98, MPC * Math.pow(REF_INCOME / Math.max(1, unempInc), MPC_ELASTICITY));
+
+    const empDesired = empInc * empMPC;
+    const empAvail = empInc + avgSav * 0.08;
+    const empSpend = humans * Math.min(Math.max(empDesired, Math.min(SUBSISTENCE, empAvail)), empAvail);
+    const empSaved = humans * Math.max(0, empInc - Math.min(empDesired, empAvail));
+
+    const unempDesired = unempInc * unempMPC + avgSav * SAVINGS_SPEND;
+    const unempAvail = unempInc + avgSav * 0.08;
+    const unempSpend = unemp * Math.min(Math.max(unempDesired, Math.min(SUBSISTENCE, unempAvail)), unempAvail);
+    const unempSaved = unemp * Math.max(0, unempInc - Math.min(unempDesired, unempAvail));
+
+    const conSpend = empSpend + unempSpend;
+    const conSaved = empSaved + unempSaved;
+
+    const ownerInc = gross * (1 - eqShare);
+    const ownerSpend = ownerInc * OWNER_MPC;
+    const ownerSaved = ownerInc * (1 - OWNER_MPC);
+
+    const cap = (humans + ai * AI_PROD) * BASE_WAGE * 1.5;
+    const demandSig = Math.min(1, conSpend / Math.max(1, gdp * 0.5));
+    const invest = (conSaved + ownerSaved) * SAVINGS_RECYCLE * demandSig;
+    const demand = conSpend + ownerSpend + invest;
+
+    gdp = gdp * 0.5 + Math.min(demand, cap) * 0.5;
+    gdp = Math.max(1, gdp);
+
+    avgSav = Math.max(0, avgSav + (empInc * (1 - empMPC) * humans / NUM_WORKERS)
+             + (unempInc * 0.1 * unemp / NUM_WORKERS) - avgSav * 0.02);
+    avgSav = Math.min(avgSav, 500);
+  }
+
+  const aiCost = BASE_AI_COST * Math.pow(1 - aiDecline, TICKS);
+  const wages = humans * BASE_WAGE;
+  const gross = Math.max(0, gdp - wages - ai * aiCost);
+  const ownerRet = gross * (1 - eqShare);
+  const aiOutputVal = ai * AI_PROD * BASE_WAGE;
+  const taxRev = wages * INCOME_TAX + aiOutputVal * rTax;
+  const ubiPer = Math.min(ubi * NUM_WORKERS, taxRev) / NUM_WORKERS;
+  const eqPer = gross * eqShare / NUM_WORKERS;
+  const avgIncome = (humans * BASE_WAGE * (1 - INCOME_TAX) + NUM_WORKERS * (ubiPer + eqPer)) / NUM_WORKERS;
+
+  return { gdp, grossProfit: gross, ownerRetained: ownerRet, avgConsumerIncome: avgIncome,
+    perUbi: ubiPer, perEquity: eqPer, humans, ai, demandPct: gdp / INITIAL_GDP * 100 };
+}
+
+// ─── Optimizer ──────────────────────────────────────────────────
+let optResults = null;
+
+function runOptimizer() {
+  const aiDecline = 0.02;
+  const frontier = [];
+
+  for (let eq = 0; eq <= 80; eq += 1) {
+    let best = null;
+    for (let tax = 0; tax <= 50; tax += 5) {
+      for (let ubi = 0; ubi <= 40; ubi += 5) {
+        const r = fastSteadyState(eq / 100, tax / 100, ubi, aiDecline);
+        if (!best || r.ownerRetained > best.ownerRetained)
+          best = { eq, tax, ubi, ...r };
+      }
+    }
+    frontier.push(best);
+  }
+
+  const optimal = frontier.reduce((a, b) => a.ownerRetained > b.ownerRetained ? a : b);
+
+  const heatmap = [];
+  const heatEqSteps = 30, heatTaxSteps = 25;
+  for (let ei = 0; ei <= heatEqSteps; ei++) {
+    for (let ti = 0; ti <= heatTaxSteps; ti++) {
+      const eq = (ei / heatEqSteps) * 80;
+      const tax = (ti / heatTaxSteps) * 50;
+      let best = null;
+      for (let ubi = 0; ubi <= 40; ubi += 10) {
+        const r = fastSteadyState(eq / 100, tax / 100, ubi, aiDecline);
+        if (!best || r.ownerRetained > best.ownerRetained)
+          best = { eq, tax, ubi, ...r };
+      }
+      heatmap.push(best);
+    }
+  }
+
+  const noPolicy = fastSteadyState(0, 0, 0, aiDecline);
+  const social = fastSteadyState(0.60, 0.50, 30, aiDecline);
+
+  optResults = { frontier, optimal, heatmap, heatEqSteps, heatTaxSteps, noPolicy, social };
+  return optResults;
+}
+
+// ─── Parameterized Steady-State (for sensitivity analysis) ──────
+function fastSteadyStateP(eqShare, rTax, ubi, cfg) {
+  const C = {
+    mpc: MPC, ownerMpc: OWNER_MPC, savingsRecycle: SAVINGS_RECYCLE,
+    aiProd: AI_PROD, demandThresh: 0.5, aiDecline: 0.02,
+    savingsSpend: SAVINGS_SPEND, subsistence: SUBSISTENCE,
+    baseWage: BASE_WAGE, baseCost: BASE_AI_COST, incomeTax: INCOME_TAX,
+    numWorkers: NUM_WORKERS, mpcElast: MPC_ELASTICITY, ...cfg
+  };
+  const refInc = C.baseWage * (1 - C.incomeTax);
+  const initGDP = C.numWorkers * C.baseWage * 1.25;
+  let gdp = initGDP, humans = C.numWorkers, ai = 0, avgSav = 150;
+
+  for (let t = 1; t <= 300; t++) {
+    const aiCost = C.baseCost * Math.pow(1 - C.aiDecline, t);
+    const effCost = aiCost + C.aiProd * C.baseWage * rTax;
+    if (effCost < C.baseWage && humans > 0) {
+      const n = Math.min(Math.max(1, Math.ceil(humans * 0.05)), humans);
+      humans -= n; ai += n;
+    }
+    const wages = humans * C.baseWage;
+    const aiCosts = ai * aiCost;
+    const gross = Math.max(0, gdp - wages - aiCosts);
+    const aiOutVal = ai * C.aiProd * C.baseWage;
+    const taxRev = wages * C.incomeTax + aiOutVal * rTax;
+    const ubiPer = Math.min(ubi * C.numWorkers, taxRev) / C.numWorkers;
+    const eqPer = gross * eqShare / C.numWorkers;
+    const unemp = C.numWorkers - humans;
+    const empInc = C.baseWage * (1 - C.incomeTax) + ubiPer + eqPer;
+    const unempInc = ubiPer + eqPer;
+    const eMPC = Math.min(0.95, C.mpc * Math.pow(refInc / Math.max(1, empInc), C.mpcElast));
+    const uMPC = Math.min(0.98, C.mpc * Math.pow(refInc / Math.max(1, unempInc), C.mpcElast));
+    const empAvail = empInc + avgSav * 0.08;
+    const empSpend = humans * Math.min(Math.max(empInc * eMPC, Math.min(C.subsistence, empAvail)), empAvail);
+    const empSaved = humans * Math.max(0, empInc - Math.min(empInc * eMPC, empAvail));
+    const unempAvail = unempInc + avgSav * 0.08;
+    const unempSpend = unemp * Math.min(Math.max(unempInc * uMPC + avgSav * C.savingsSpend, Math.min(C.subsistence, unempAvail)), unempAvail);
+    const unempSaved = unemp * Math.max(0, unempInc - Math.min(unempInc * uMPC, unempAvail));
+    const conSpend = empSpend + unempSpend;
+    const conSaved = empSaved + unempSaved;
+    const ownerInc = gross * (1 - eqShare);
+    const ownerSpend = ownerInc * C.ownerMpc;
+    const ownerSaved = ownerInc * (1 - C.ownerMpc);
+    const cap = (humans + ai * C.aiProd) * C.baseWage * 1.5;
+    const demandSig = Math.min(1, conSpend / Math.max(1, gdp * C.demandThresh));
+    const invest = (conSaved + ownerSaved) * C.savingsRecycle * demandSig;
+    gdp = gdp * 0.5 + Math.min(conSpend + ownerSpend + invest, cap) * 0.5;
+    gdp = Math.max(1, gdp);
+    avgSav = Math.max(0, avgSav + (empInc * (1 - eMPC) * humans / C.numWorkers)
+             + (unempInc * 0.1 * unemp / C.numWorkers) - avgSav * 0.02);
+    avgSav = Math.min(avgSav, 500);
+  }
+  const aiCost = C.baseCost * Math.pow(1 - C.aiDecline, 300);
+  const wages = humans * C.baseWage;
+  const gross = Math.max(0, gdp - wages - ai * aiCost);
+  const aiOutVal = ai * C.aiProd * C.baseWage;
+  const taxRev = wages * C.incomeTax + aiOutVal * rTax;
+  const ubiPer = Math.min(ubi * C.numWorkers, taxRev) / C.numWorkers;
+  const eqPer = gross * eqShare / C.numWorkers;
+  const avgIncome = (humans * C.baseWage * (1 - C.incomeTax) + C.numWorkers * (ubiPer + eqPer)) / C.numWorkers;
+  return { gdp, grossProfit: gross, ownerRetained: gross * (1 - eqShare),
+    avgConsumerIncome: avgIncome, perUbi: ubiPer, perEquity: eqPer,
+    humans, ai, demandPct: gdp / initGDP * 100 };
+}
+
+function findOptimalP(cfg) {
+  let best = null;
+  for (let eq = 0; eq <= 80; eq += 2) {
+    for (let tax = 0; tax <= 50; tax += 5) {
+      for (let ubi = 0; ubi <= 40; ubi += 5) {
+        const r = fastSteadyStateP(eq / 100, tax / 100, ubi, cfg);
+        if (!best || r.ownerRetained > best.ownerRetained)
+          best = { eq, tax, ubi, ...r };
+      }
+    }
+  }
+  return best;
+}
+
+function runSensitivity() {
+  const params = [
+    { name: 'Consumer MPC', key: 'mpc', range: [0.50, 0.60, 0.70, 0.80, 0.85, 0.90, 0.95], base: MPC, fmt: v => v.toFixed(2) },
+    { name: 'Owner Spending Rate', key: 'ownerMpc', range: [0.05, 0.10, 0.15, 0.20, 0.30, 0.40], base: OWNER_MPC, fmt: v => v.toFixed(2) },
+    { name: 'Savings \u2192 Investment', key: 'savingsRecycle', range: [0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80], base: SAVINGS_RECYCLE, fmt: v => (v * 100).toFixed(0) + '%' },
+    { name: 'AI Productivity (vs Human)', key: 'aiProd', range: [1.0, 1.2, 1.5, 2.0, 3.0, 5.0], base: AI_PROD, fmt: v => v.toFixed(1) + 'x' },
+    { name: 'Invest. Demand Sensitivity', key: 'demandThresh', range: [0.30, 0.40, 0.50, 0.60, 0.70, 0.80], base: 0.5, fmt: v => (v * 100).toFixed(0) + '%' },
+    { name: 'AI Cost Decline Rate', key: 'aiDecline', range: [0.005, 0.01, 0.02, 0.03, 0.05, 0.08], base: 0.02, fmt: v => (v * 100).toFixed(1) + '%' },
+  ];
+  return params.map(p => ({
+    ...p,
+    results: p.range.map(v => {
+      const r = findOptimalP({ [p.key]: v });
+      return { value: v, optEq: r.eq, optTax: r.tax, optUbi: r.ubi,
+        ownerProfit: r.ownerRetained, gdp: r.gdp, avgIncome: r.avgConsumerIncome };
+    })
+  }));
+}
+
+function drawSensChart(canvas, param) {
+  const { ctx, W, H } = setupCanvas(canvas);
+  const pad = { t: 20, r: 44, b: 28, l: 38 };
+  const pW = W - pad.l - pad.r, pH = H - pad.t - pad.b;
+  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
+  const maxEq = Math.max(...param.results.map(r => r.optEq), 5);
+  const maxProfit = Math.max(...param.results.map(r => r.ownerProfit), 1);
+  const n = param.results.length;
+
+  ctx.strokeStyle = COL.dark; ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + pH * i / 4;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+  }
+
+  const baseIdx = param.range.findIndex(v => Math.abs(v - param.base) < 0.001);
+  if (baseIdx >= 0) {
+    const bx = pad.l + pW * baseIdx / (n - 1);
+    ctx.strokeStyle = '#444'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(bx, pad.t); ctx.lineTo(bx, pad.t + pH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#666'; ctx.font = '8px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('\u2191 baseline', bx, pad.t + pH + 12);
+  }
+
+  // Equity line (mustard) + dots
+  ctx.strokeStyle = COL.mustard; ctx.lineWidth = 2; ctx.beginPath();
+  param.results.forEach((r, i) => {
+    const x = pad.l + pW * i / (n - 1);
+    const y = pad.t + pH * (1 - r.optEq / maxEq);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  param.results.forEach((r, i) => {
+    const x = pad.l + pW * i / (n - 1);
+    const y = pad.t + pH * (1 - r.optEq / maxEq);
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = COL.mustard; ctx.fill();
+  });
+
+  // Profit line (white) + dots
+  ctx.strokeStyle = COL.white; ctx.lineWidth = 2; ctx.beginPath();
+  param.results.forEach((r, i) => {
+    const x = pad.l + pW * i / (n - 1);
+    const y = pad.t + pH * (1 - r.ownerProfit / maxProfit);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  param.results.forEach((r, i) => {
+    const x = pad.l + pW * i / (n - 1);
+    const y = pad.t + pH * (1 - r.ownerProfit / maxProfit);
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = COL.white; ctx.fill();
+  });
+
+  ctx.fillStyle = '#999'; ctx.font = '8px system-ui'; ctx.textAlign = 'center';
+  param.results.forEach((r, i) => {
+    if (n <= 7 || i % Math.max(1, Math.floor(n / 5)) === 0 || i === n - 1) {
+      ctx.fillText(param.fmt(r.value), pad.l + pW * i / (n - 1), H - 3);
+    }
+  });
+
+  ctx.fillStyle = COL.mustard; ctx.textAlign = 'right'; ctx.font = '8px system-ui';
+  for (let i = 0; i <= 4; i++) {
+    ctx.fillText((maxEq * (1 - i / 4)).toFixed(0) + '%', pad.l - 3, pad.t + pH * i / 4 + 3);
+  }
+  ctx.fillStyle = COL.light; ctx.textAlign = 'left';
+  for (let i = 0; i <= 4; i++) {
+    const v = maxProfit * (1 - i / 4);
+    ctx.fillText('$' + (v / 1000).toFixed(0) + 'k', W - pad.r + 3, pad.t + pH * i / 4 + 3);
+  }
+
+  ctx.font = '9px system-ui'; ctx.textAlign = 'left';
+  ctx.fillStyle = COL.mustard; ctx.fillRect(pad.l + 4, pad.t + 2, 10, 2);
+  ctx.fillText('Opt. Equity%', pad.l + 18, pad.t + 6);
+  ctx.fillStyle = COL.white; ctx.fillRect(pad.l + 4, pad.t + 12, 10, 2);
+  ctx.fillText('Owner Profit', pad.l + 18, pad.t + 16);
+}
+
+function renderSensitivity(sensData) {
+  const grid = document.getElementById('sensGrid');
+  grid.innerHTML = '';
+  sensData.forEach((param, idx) => {
+    const div = document.createElement('div');
+    div.className = 'sens-chart';
+    div.innerHTML = '<div class="title">' + param.name + '</div><canvas id="sensCanvas' + idx + '"></canvas>';
+    grid.appendChild(div);
+  });
+  requestAnimationFrame(() => {
+    sensData.forEach((param, idx) => {
+      drawSensChart(document.getElementById('sensCanvas' + idx), param);
+    });
+  });
+
+  const allOptEq = sensData.flatMap(p => p.results.map(r => r.optEq));
+  const sorted = [...allOptEq].sort((a, b) => a - b);
+  const minEq = sorted[0], maxEq = sorted[sorted.length - 1];
+  const medEq = sorted[Math.floor(sorted.length / 2)];
+  const nonZero = allOptEq.filter(e => e > 0).length;
+  const total = allOptEq.length;
+
+  const sensitivities = sensData.map(p => {
+    const eqs = p.results.map(r => r.optEq);
+    return { name: p.name, range: Math.max(...eqs) - Math.min(...eqs) };
+  }).sort((a, b) => b.range - a.range);
+
+  document.getElementById('sensInsightBox').innerHTML =
+    '<strong>Robustness:</strong> Across ' + total + ' parameter combinations, the optimal equity share ranges from ' +
+    '<strong>' + minEq + '%</strong> to <strong>' + maxEq + '%</strong> (median: ' + medEq + '%). ' +
+    'A non-zero equity share is optimal in <strong>' + nonZero + '/' + total + '</strong> scenarios (' + (nonZero / total * 100).toFixed(0) + '%).' +
+    '<br><br>Most sensitive to: <strong>' + sensitivities[0].name + '</strong> (' + sensitivities[0].range + 'pp range), ' +
+    '<strong>' + sensitivities[1].name + '</strong> (' + sensitivities[1].range + 'pp range). ' +
+    'Least sensitive to: <strong>' + sensitivities[sensitivities.length - 1].name + '</strong> (' + sensitivities[sensitivities.length - 1].range + 'pp range).' +
+    '<br><br><strong>Key takeaway:</strong> The qualitative finding &mdash; that profit-maximizing capital owners benefit from ' +
+    'non-trivial redistribution &mdash; holds across virtually all parameter assumptions. ' +
+    'The exact optimal varies, but the direction is robust: <em>some redistribution always beats none.</em>';
+}
+
+// ─── Drawing Utilities ──────────────────────────────────────────
+function setupCanvas(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx, W: rect.width, H: rect.height };
+}
+
+function drawFrontierChart(data) {
+  const canvas = document.getElementById('frontierChart');
+  const { ctx, W, H } = setupCanvas(canvas);
+  const pad = { t: 20, r: 50, b: 30, l: 55 };
+  const pW = W - pad.l - pad.r, pH = H - pad.t - pad.b;
+
+  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
+
+  const maxProfit = Math.max(...data.frontier.map(d => d.ownerRetained), 1);
+  const maxIncome = Math.max(...data.frontier.map(d => d.avgConsumerIncome), 1);
+  const maxGDP = Math.max(...data.frontier.map(d => d.gdp), 1);
+
+  ctx.strokeStyle = COL.dark; ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.t + pH * i / 5;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+  }
+
+  const optIdx = data.frontier.findIndex(d => d.eq === data.optimal.eq);
+  const optX = pad.l + pW * optIdx / (data.frontier.length - 1);
+  ctx.fillStyle = 'rgba(212,160,23,0.06)';
+  ctx.fillRect(optX - 20, pad.t, 40, pH);
+  ctx.strokeStyle = COL.mustard; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(optX, pad.t); ctx.lineTo(optX, pad.t + pH); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Owner profit line (white)
+  ctx.strokeStyle = COL.white; ctx.lineWidth = 2.5; ctx.beginPath();
+  data.frontier.forEach((d, i) => {
+    const x = pad.l + pW * i / (data.frontier.length - 1);
+    const y = pad.t + pH * (1 - d.ownerRetained / maxProfit);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.lineTo(pad.l + pW, pad.t + pH); ctx.lineTo(pad.l, pad.t + pH); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.04)'; ctx.fill();
+
+  // Consumer income line (mustard)
+  ctx.strokeStyle = COL.mustard; ctx.lineWidth = 2; ctx.beginPath();
+  data.frontier.forEach((d, i) => {
+    const x = pad.l + pW * i / (data.frontier.length - 1);
+    const y = pad.t + pH * (1 - d.avgConsumerIncome / maxIncome);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // GDP line (gray dashed)
+  ctx.strokeStyle = COL.mid; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.beginPath();
+  data.frontier.forEach((d, i) => {
+    const x = pad.l + pW * i / (data.frontier.length - 1);
+    const y = pad.t + pH * (1 - d.gdp / maxGDP);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Optimal point
+  const optY = pad.t + pH * (1 - data.optimal.ownerRetained / maxProfit);
+  ctx.beginPath(); ctx.arc(optX, optY, 6, 0, Math.PI * 2);
+  ctx.fillStyle = COL.mustardBright; ctx.fill();
+  ctx.strokeStyle = COL.bgDeep; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.font = '10px system-ui'; ctx.fillStyle = COL.mustardBright; ctx.textAlign = 'center';
+  ctx.fillText('OPTIMAL: ' + data.optimal.eq + '% equity', optX, pad.t - 6);
+
+  ctx.fillStyle = COL.light; ctx.textAlign = 'right'; ctx.font = '9px system-ui';
+  for (let i = 0; i <= 5; i++) {
+    const v = maxProfit * (1 - i / 5);
+    ctx.fillText('$' + v.toFixed(0), pad.l - 4, pad.t + pH * i / 5 + 3);
+  }
+
+  ctx.fillStyle = COL.mustard; ctx.textAlign = 'left';
+  for (let i = 0; i <= 5; i++) {
+    const v = maxIncome * (1 - i / 5);
+    ctx.fillText('$' + v.toFixed(0), W - pad.r + 4, pad.t + pH * i / 5 + 3);
+  }
+
+  ctx.fillStyle = '#999'; ctx.textAlign = 'center'; ctx.font = '9px system-ui';
+  for (let i = 0; i <= 8; i++) {
+    const eq = i * 10;
+    const x = pad.l + pW * (eq / 80);
+    ctx.fillText(eq + '%', x, H - pad.b + 14);
+  }
+  ctx.fillText('Equity Share \u2192', pad.l + pW / 2, H - 3);
+
+  ctx.font = '10px system-ui';
+  const ly = pad.t + 12;
+  ctx.fillStyle = COL.white; ctx.textAlign = 'left';
+  ctx.fillRect(pad.l + 8, ly - 4, 12, 3); ctx.fillText('Owner Profit', pad.l + 24, ly);
+  ctx.fillStyle = COL.mustard;
+  ctx.fillRect(pad.l + 8, ly + 12, 12, 3); ctx.fillText('Consumer Income/person', pad.l + 24, ly + 16);
+  ctx.fillStyle = COL.mid;
+  ctx.setLineDash([3, 3]); ctx.strokeStyle = COL.mid; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad.l + 8, ly + 28); ctx.lineTo(pad.l + 20, ly + 28); ctx.stroke();
+  ctx.setLineDash([]); ctx.fillText('GDP', pad.l + 24, ly + 32);
+}
+
+function drawHeatmap(data) {
+  const canvas = document.getElementById('heatmapChart');
+  const { ctx, W, H } = setupCanvas(canvas);
+  const pad = { t: 8, r: 8, b: 24, l: 40 };
+  const pW = W - pad.l - pad.r, pH = H - pad.t - pad.b;
+  const eqSteps = data.heatEqSteps + 1, taxSteps = data.heatTaxSteps + 1;
+  const cellW = pW / eqSteps, cellH = pH / taxSteps;
+
+  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
+
+  const maxP = Math.max(...data.heatmap.map(d => d.ownerRetained), 1);
+
+  data.heatmap.forEach((d, i) => {
+    const ratio = d.ownerRetained / maxP;
+    // Grayscale to mustard gradient
+    const r = Math.round(30 + ratio * 195);
+    const g = Math.round(30 + ratio * 140);
+    const b = Math.round(30 + ratio * 20);
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+
+    const ex = Math.floor(i / taxSteps);
+    const tx = i % taxSteps;
+    ctx.fillRect(pad.l + ex * cellW, pad.t + (taxSteps - 1 - tx) * cellH, cellW + 0.5, cellH + 0.5);
+  });
+
+  const optEi = Math.round(data.optimal.eq / 80 * data.heatEqSteps);
+  const optTi = Math.round(data.optimal.tax / 50 * data.heatTaxSteps);
+  const ox = pad.l + optEi * cellW + cellW / 2;
+  const oy = pad.t + (taxSteps - 1 - optTi) * cellH + cellH / 2;
+  ctx.strokeStyle = COL.white; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(ox, oy, 8, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox - 12, oy); ctx.lineTo(ox + 12, oy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox, oy - 12); ctx.lineTo(ox, oy + 12); ctx.stroke();
+
+  ctx.fillStyle = '#808080'; ctx.font = '8px system-ui'; ctx.textAlign = 'center';
+  for (let i = 0; i <= 4; i++) { ctx.fillText((i * 20) + '%', pad.l + pW * i / 4, H - 4); }
+  ctx.fillText('Equity \u2192', pad.l + pW / 2, H - pad.b + 20);
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) { ctx.fillText(Math.round(50 * i / 4) + '%', pad.l - 3, pad.t + pH * (1 - i / 4) + 3); }
+  ctx.save(); ctx.translate(10, pad.t + pH / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center'; ctx.fillText('Robot Tax', 0, 0); ctx.restore();
+}
+
+function fillCompCard(id, d, label) {
+  const body = document.getElementById(id + 'Body');
+  const row = (lbl, val, cls) => `<div class="comp-row"><span class="label">${lbl}</span><span class="val ${cls}">${val}</span></div>`;
+  body.innerHTML =
+    row('Owner Profit/qtr', '$' + d.ownerRetained.toFixed(0), d.ownerRetained > 500 ? 'gold' : 'bad') +
+    row('Gross Profit/qtr', '$' + d.grossProfit.toFixed(0), '') +
+    row('GDP', '$' + d.gdp.toFixed(0), d.gdp > INITIAL_GDP * 0.5 ? 'good' : 'bad') +
+    row('Consumer $/person', '$' + d.avgConsumerIncome.toFixed(1), d.avgConsumerIncome > 10 ? 'good' : 'bad') +
+    row('Demand vs Baseline', d.demandPct.toFixed(0) + '%', d.demandPct > 50 ? 'good' : 'bad') +
+    row('Equity Share', (d.eq !== undefined ? d.eq : (label || 0)) + '%', '') +
+    row('Robot Tax', (d.tax !== undefined ? d.tax : 0) + '%', '') +
+    row('UBI', '$' + (d.ubi !== undefined ? d.ubi : (d.perUbi || 0).toFixed(0)), '');
+}
+
+function renderOptimizerResults(data) {
+  drawFrontierChart(data);
+  drawHeatmap(data);
+  fillCompCard('compNone', { ...data.noPolicy, eq: 0, tax: 0, ubi: 0 });
+  fillCompCard('compOpt', data.optimal);
+  fillCompCard('compSocial', { ...data.social, eq: 60, tax: 50, ubi: 30 });
+
+  const o = data.optimal;
+  const origProfit = INITIAL_GDP - NUM_WORKERS * BASE_WAGE;
+  const profitMultiple = (o.ownerRetained / Math.max(1, origProfit)).toFixed(1);
+  const origWage = BASE_WAGE * (1 - INCOME_TAX);
+  const incomeRatio = (o.avgConsumerIncome / origWage * 100).toFixed(0);
+  const ubiShare = o.perUbi ? (o.perUbi / o.avgConsumerIncome * 100).toFixed(0) : 0;
+  const eqShare = o.perEquity ? (o.perEquity / o.avgConsumerIncome * 100).toFixed(0) : 0;
+  document.getElementById('insightBox').innerHTML =
+    `<strong>Key finding:</strong> Capital owners maximize profits at <strong>${o.eq}% equity share</strong>` +
+    (o.tax > 0 ? ` + <strong>${o.tax}% robot tax</strong>` : '') +
+    (o.ubi > 0 ? ` + <strong>$${o.ubi} UBI</strong>` : '') +
+    `. Owners earn <strong>$${o.ownerRetained.toFixed(0)}/qtr</strong> &mdash; ` +
+    `<strong>${profitMultiple}x their pre-AI profit</strong> of $${origProfit.toFixed(0)}.` +
+    ` Each person receives <strong>$${o.avgConsumerIncome.toFixed(1)}/qtr</strong>` +
+    ` (${incomeRatio}% of the old $${origWage} wage): ~${ubiShare}% from UBI, ~${eqShare}% from equity.` +
+    `<br><br><strong>Why redistribution is profit-maximizing:</strong> ` +
+    `Without policy, AI replaces all workers &rarr; zero consumer income &rarr; zero spending &rarr; GDP collapses to $${data.noPolicy.gdp.toFixed(0)} &rarr; profits = $0. ` +
+    `The robot tax creates a <em>revenue floor</em> from AI output value ($${(o.ai * AI_PROD * BASE_WAGE * o.tax/100).toFixed(0)}/qtr), ` +
+    `funding UBI that gives consumers purchasing power. ` +
+    `The ${o.eq}% equity share adds another $${(o.perEquity || 0).toFixed(0)}/person, ` +
+    `boosting spending enough to unlock investment (the <em>accelerator effect</em>). ` +
+    `This extra consumer demand raises GDP by $${(o.gdp - data.frontier[0].gdp).toFixed(0)} vs. tax-only, ` +
+    `earning owners <strong>$${(o.ownerRetained - data.frontier[0].ownerRetained).toFixed(0)} more</strong> than they gave away in equity.` +
+    `<br><br><strong>The mechanism:</strong> Robot tax = guaranteed revenue stream from AI production. ` +
+    `Equity = profit-sharing that aligns consumer income with economic growth. ` +
+    `Together they create a stable consumption floor that sustains the GDP from which all profits derive.`;
+}
+
+// ─── Grid & Chart Rendering ─────────────────────────────────────
+function renderGrid(s) {
+  const canvas = document.getElementById('gridCanvas');
+  const ctx = canvas.getContext('2d');
+  const container = canvas.parentElement;
+  const rows = Math.ceil(NUM_WORKERS / COLS);
+  const aiCount = s.firms.reduce((a, f) => a + f.aiAgents, 0);
+  const totalRows = rows + (aiCount > 0 ? Math.ceil(aiCount / COLS) + 1 : 0);
+  const maxW = container.clientWidth - 24, maxH = container.clientHeight - 24;
+  const cellSize = Math.min(Math.floor(maxW / COLS), Math.floor(maxH / Math.max(totalRows, 1)), 18);
+  const gap = Math.max(1, Math.floor(cellSize * 0.15)), sz = cellSize - gap;
+  canvas.width = COLS * cellSize; canvas.height = totalRows * cellSize;
+  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (let i = 0; i < NUM_WORKERS; i++) {
+    const w = s.workers[i], col = i % COLS, row = Math.floor(i / COLS);
+    if (w.employed) {
+      const h = Math.min(1, w.savings / 150);
+      // Mustard gradient: dark to bright based on savings
+      const r = Math.round(100 + 112 * h);
+      const g = Math.round(80 + 80 * h);
+      const b = Math.round(10 + 13 * h);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+    } else {
+      ctx.fillStyle = w.savings > 10 ? COL.dim : '#2a2a2a';
+    }
+    ctx.fillRect(col * cellSize + gap, row * cellSize + gap, sz, sz);
+  }
+
+  if (aiCount > 0) {
+    const sepY = rows * cellSize + Math.floor(cellSize * 0.4);
+    ctx.fillStyle = COL.dark; ctx.fillRect(0, sepY - 1, canvas.width, 1);
+    ctx.fillStyle = '#666'; ctx.font = '9px system-ui'; ctx.fillText('AI AGENTS', 4, sepY + 10);
+    let idx = 0;
+    for (const f of s.firms) for (let a = 0; a < f.aiAgents; a++) {
+      ctx.fillStyle = COL.mid;
+      ctx.fillRect((idx % COLS) * cellSize + gap, (rows + 1 + Math.floor(idx / COLS)) * cellSize + gap, sz, sz);
+      idx++;
+    }
+  }
+}
+
+function drawChart(canvas, datasets, yMin, yMax, fmtY) {
+  const { ctx, W, H } = setupCanvas(canvas);
+  const pad = { t: 4, r: 4, b: 16, l: 36 }, pW = W - pad.l - pad.r, pH = H - pad.t - pad.b;
+  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = COL.dark; ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) { const y = pad.t + pH * i / 4; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke(); }
+  ctx.fillStyle = '#808080'; ctx.font = '9px system-ui'; ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) ctx.fillText(fmtY(yMax - (yMax - yMin) * i / 4), pad.l - 4, pad.t + pH * i / 4 + 3);
+  for (const ds of datasets) {
+    if (ds.data.length < 2) continue;
+    ctx.strokeStyle = ds.color; ctx.lineWidth = 1.5; ctx.beginPath();
+    const maxPts = 200, data = ds.data.slice(-maxPts);
+    data.forEach((v, i) => {
+      const x = pad.l + pW * i / (maxPts - 1);
+      const y = pad.t + pH * (1 - (Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin));
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+}
+
+function renderCharts(h) {
+  drawChart(document.getElementById('chart1'), [{ data: h.employment, color: COL.mustard }], 0, 100, v => v.toFixed(0) + '%');
+  drawChart(document.getElementById('chart2'), [{ data: h.spending, color: COL.mustardBright }, { data: h.capacity, color: COL.mid }], 0, 150, v => v.toFixed(0) + '%');
+  drawChart(document.getElementById('chart3'), [{ data: h.gini, color: COL.white }], 0, 1, v => v.toFixed(2));
+  drawChart(document.getElementById('chart4'), [{ data: h.wageShare, color: COL.mustard }, { data: h.profitShare, color: COL.light }], 0, 100, v => v.toFixed(0) + '%');
+}
+
+function updateMetrics(m) {
+  const el = (id, txt, cls) => { const e = document.getElementById(id); e.textContent = txt; e.className = 'metric-value ' + cls; };
+  el('mEmployment', (m.employmentRate * 100).toFixed(0) + '%', m.employmentRate > 0.7 ? 'good' : m.employmentRate > 0.4 ? 'warn' : 'bad');
+  el('mGini', m.gini.toFixed(2), m.gini < 0.3 ? 'good' : m.gini < 0.5 ? 'warn' : 'bad');
+  el('mCost', '$' + m.effectiveAiCost.toFixed(0) + ' vs $' + BASE_WAGE, m.effectiveAiCost > BASE_WAGE ? 'good' : 'bad');
+  el('mDemand', (m.demandRatio * 100).toFixed(0) + '%', m.demandRatio > 0.7 ? 'good' : m.demandRatio > 0.4 ? 'warn' : 'bad');
+}
+
+function getNarrative(m, s) {
+  const hp = s.ubiAmount > 0 || s.robotTaxRate > 0 || s.equityShareRate > 0;
+  if (m.effectiveAiCost > BASE_WAGE * 1.1) return 'AI still too expensive ($' + m.effectiveAiCost.toFixed(0) + ' vs $' + BASE_WAGE + '). Economy stable.';
+  if (m.effectiveAiCost > BASE_WAGE * 0.95) return 'AI approaching cost parity. Firms beginning to experiment.';
+  if (m.employmentRate > 0.85) return 'AI cheaper than humans. Automation beginning.' + (s.robotTaxRate > 0 ? ' Robot tax slowing adoption.' : '');
+  if (m.employmentRate > 0.6) return 'Significant automation. Employment declining.' + (s.equityShareRate > 0 ? ' Equity: $' + m.perPersonEquity.toFixed(0) + '/person.' : '');
+  if (m.employmentRate > 0.3 && !hp) return 'Death spiral: fewer workers \u2192 less spending \u2192 less revenue \u2192 more automation.';
+  if (!hp && m.employmentRate <= 0.3) return 'Economy collapsed. Production without customers. Profits near zero.';
+  if (m.demandRatio > 0.5) return 'Heavy automation but policies sustaining demand at ' + (m.demandRatio * 100).toFixed(0) + '%.';
+  return 'Displacement severe. Consider higher redistribution.';
+}
+
+// ─── UI ─────────────────────────────────────────────────────────
+function readPolicies() {
+  sim.ubiAmount = +document.getElementById('sUbi').value;
+  sim.robotTaxRate = +document.getElementById('sTax').value / 100;
+  sim.equityShareRate = +document.getElementById('sEquity').value / 100;
+  sim.aiDeclineRate = +document.getElementById('sSpeed').value / 100;
+  document.getElementById('vUbi').textContent = '$' + sim.ubiAmount;
+  document.getElementById('vTax').textContent = (+document.getElementById('sTax').value) + '%';
+  document.getElementById('vEquity').textContent = (+document.getElementById('sEquity').value) + '%';
+  document.getElementById('vSpeed').textContent = (+document.getElementById('sSpeed').value) + '%/qtr';
+}
+
+const presets = { none: { sUbi: 0, sTax: 0, sEquity: 0 }, ubi: { sUbi: 20, sTax: 0, sEquity: 0 },
+  tax: { sUbi: 0, sTax: 20, sEquity: 0 }, equity: { sUbi: 0, sTax: 0, sEquity: 50 },
+  'tax+ubi': { sUbi: 25, sTax: 30, sEquity: 0 }, all: { sUbi: 20, sTax: 20, sEquity: 40 } };
+
+document.querySelectorAll('.preset').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.preset').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  for (const [id, val] of Object.entries(presets[btn.dataset.p])) document.getElementById(id).value = val;
+  readPolicies();
+}));
+document.querySelectorAll('.slider-container input').forEach(el => el.addEventListener('input', () => {
+  document.querySelectorAll('.preset').forEach(b => b.classList.remove('active'));
+  readPolicies();
+}));
+
+function createHistory() { return { employment: [], gini: [], spending: [], capacity: [], wageShare: [], profitShare: [] }; }
+
+function doStep() {
+  readPolicies();
+  const m = step(sim);
+  history.employment.push(m.employmentRate * 100);
+  history.gini.push(m.gini);
+  history.spending.push(m.demandRatio * 100);
+  history.capacity.push(m.totalProduction / NUM_WORKERS * 100);
+  history.wageShare.push(m.wageShare * 100);
+  history.profitShare.push(m.profitShare * 100);
+  renderGrid(sim); renderCharts(history); updateMetrics(m);
+  document.getElementById('narrative').textContent = getNarrative(m, sim);
+  document.getElementById('tickDisplay').textContent = 'Quarter ' + sim.tick;
+}
+
+function resetSim() {
+  sim = createSim(); history = createHistory();
+  renderGrid(sim);
+  updateMetrics({ employmentRate: 1, gini: 0.12, effectiveAiCost: BASE_AI_COST, demandRatio: 1 });
+  document.getElementById('narrative').textContent = 'Economy initialized. Press Play to run.';
+  document.getElementById('tickDisplay').textContent = 'Quarter 0';
+  history.employment.push(100); history.gini.push(0.12); history.spending.push(100);
+  history.capacity.push(100); history.wageShare.push(80); history.profitShare.push(20);
+  renderCharts(history);
+}
+
+// ─── Loop ───────────────────────────────────────────────────────
+let lastTick = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  const speed = +document.getElementById('speedSlider').value;
+  if (!running) return;
+  if (ts - lastTick < 1000 / speed) return;
+  lastTick = ts;
+  doStep();
+}
+
+document.getElementById('playBtn').addEventListener('click', () => {
+  running = !running;
+  const btn = document.getElementById('playBtn');
+  btn.textContent = running ? '\u23F8 Pause' : '\u25B6 Play';
+  btn.classList.toggle('active', running);
+});
+document.getElementById('stepBtn').addEventListener('click', () => {
+  running = false; document.getElementById('playBtn').textContent = '\u25B6 Play';
+  document.getElementById('playBtn').classList.remove('active'); doStep();
+});
+document.getElementById('resetBtn').addEventListener('click', resetSim);
+
+// Optimizer button
+document.getElementById('runOptBtn').addEventListener('click', () => {
+  const btn = document.getElementById('runOptBtn');
+  const status = document.getElementById('optStatus');
+  btn.disabled = true; status.textContent = 'Running ~10,000 scenarios...';
+  setTimeout(() => {
+    const t0 = performance.now();
+    const data = runOptimizer();
+    const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+    renderOptimizerResults(data);
+    status.textContent = `Done in ${elapsed}s. Click the frontier chart to apply settings to the live sim.`;
+    btn.disabled = false; btn.textContent = 'Re-run Optimizer';
+  }, 50);
+});
+
+// Click frontier chart to apply settings
+document.getElementById('frontierChart').addEventListener('click', (e) => {
+  if (!optResults) return;
+  const rect = e.target.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width;
+  const pad = { l: 55, r: 50 };
+  const relX = (e.clientX - rect.left - pad.l) / (rect.width - pad.l - pad.r);
+  const idx = Math.max(0, Math.min(optResults.frontier.length - 1, Math.round(relX * (optResults.frontier.length - 1))));
+  const d = optResults.frontier[idx];
+  document.getElementById('sEquity').value = d.eq;
+  document.getElementById('sTax').value = d.tax;
+  document.getElementById('sUbi').value = d.ubi;
+  document.querySelectorAll('.preset').forEach(b => b.classList.remove('active'));
+  resetSim(); readPolicies();
+});
+
+// Sensitivity button
+document.getElementById('runSensBtn').addEventListener('click', () => {
+  const btn = document.getElementById('runSensBtn');
+  const status = document.getElementById('sensStatus');
+  btn.disabled = true; status.textContent = 'Sweeping ~170,000 scenarios across 6 parameters...';
+  setTimeout(() => {
+    const t0 = performance.now();
+    const data = runSensitivity();
+    const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+    renderSensitivity(data);
+    status.textContent = `Done in ${elapsed}s.`;
+    btn.disabled = false; btn.textContent = 'Re-run Sensitivity';
+  }, 50);
+});
+
+// Info modal
+document.getElementById('infoBtn').addEventListener('click', () => {
+  if (optResults) {
+    document.getElementById('infoNoProfit').textContent = '$' + optResults.noPolicy.ownerRetained.toFixed(0);
+    document.getElementById('infoOptProfit').textContent = '$' + optResults.optimal.ownerRetained.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  const baseProfit = INITIAL_GDP - NUM_WORKERS * BASE_WAGE;
+  document.getElementById('infoBaseProfit').textContent = '$' + baseProfit.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  document.getElementById('infoModal').classList.add('open');
+});
+document.getElementById('modalClose').addEventListener('click', () => {
+  document.getElementById('infoModal').classList.remove('open');
+});
+document.getElementById('infoModal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) document.getElementById('infoModal').classList.remove('open');
+});
+
+// ─── Init ───────────────────────────────────────────────────────
+resetSim(); readPolicies(); requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>
