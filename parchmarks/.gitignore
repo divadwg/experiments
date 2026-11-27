@@ -1,0 +1,3 @@
+data/*.npz
+data/*.tif
+__pycache__/

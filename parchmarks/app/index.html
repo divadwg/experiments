@@ -1,0 +1,575 @@
+<title>Lechlade Parchmark Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: survey-sheet workbench. Left rail = study area map + candidate index; main = one candidate's evidence plate, verdict bar, interpretation. */
+:root {
+  --bg: #eef0ea; --surface: #fbfcf8; --sunk: #e3e6dd; --fg: #1c221e; --muted: #59625b; --line: #cfd4c7;
+  --parch: #b87908; --parch-soft: #f3e3bd; --green: #2d6a45; --green-soft: #d5e8da; --nope: #8a4b3a; --nope-soft: #f0dcd5;
+  --focus: #1f5fbf;
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 6px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111512; --surface: #181d19; --sunk: #0c0f0d; --fg: #e4e8e1; --muted: #9ba49c; --line: #2c342e;
+  --parch: #e3a93c; --parch-soft: #3a2e15; --green: #74c393; --green-soft: #183323; --nope: #e08f78; --nope-soft: #3a211b;
+  --focus: #7fb0ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111512; --surface: #181d19; --sunk: #0c0f0d; --fg: #e4e8e1; --muted: #9ba49c; --line: #2c342e;
+  --parch: #e3a93c; --parch-soft: #3a2e15; --green: #74c393; --green-soft: #183323; --nope: #e08f78; --nope-soft: #3a211b;
+  --focus: #7fb0ff; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em }
+button { font: inherit; color: inherit; cursor: pointer }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600 }
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 20px }
+
+header.top { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: end; justify-content: space-between; border-bottom: 2px solid var(--fg); padding-bottom: 14px }
+header.top h1 { font-size: clamp(24px, 3.2vw, 34px); font-weight: 800 }
+header.top p { margin: 4px 0 0; color: var(--muted); max-width: 64ch }
+.tally { display: flex; gap: 18px; flex-wrap: wrap }
+.tally div { display: grid }
+.tally b { font-family: var(--f-display); font-size: 22px; font-variant-numeric: tabular-nums }
+.banner { background: var(--parch-soft); border: 1px solid var(--parch); border-radius: var(--r); padding: 8px 12px; font-size: 13px }
+
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr) } .rail { order: 2 } }
+.rail { display: grid; gap: 16px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px) }
+@media (max-width: 900px) { .rail { position: static } }
+
+.locator { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px }
+.locator svg { width: 100%; height: auto; display: block }
+.locator text { font-family: var(--f-body); font-size: 9px; fill: var(--muted) }
+.locator .frame { fill: var(--sunk); stroke: var(--line) }
+.locator .grid { stroke: var(--line); stroke-width: 0.5 }
+.dot { cursor: pointer; stroke: var(--surface); stroke-width: 1.2 }
+.dot.s-none { fill: var(--muted) } .dot.s-up { fill: var(--green) } .dot.s-down { fill: var(--nope) } .dot.s-mixed { fill: var(--parch) }
+.dot.cur { stroke: var(--fg); stroke-width: 2.2 }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 6px }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px }
+
+.filters { display: flex; gap: 6px; flex-wrap: wrap }
+.chipbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 10px; font-size: 13px }
+.chipbtn[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg) }
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); max-height: 46vh; overflow: auto }
+@media (max-width: 900px) { .list { max-height: 320px } }
+.row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; text-align: left;
+  border: 0; border-bottom: 1px solid var(--line); background: none; padding: 7px 10px; font-size: 13px }
+.row:hover { background: var(--sunk) }
+.row[aria-current="true"] { background: var(--parch-soft) }
+.row .what { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pill { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; white-space: nowrap; border: 1px solid transparent }
+.pill.s-up { background: var(--green-soft); color: var(--green) } .pill.s-down { background: var(--nope-soft); color: var(--nope) }
+.pill.s-mixed { background: var(--parch-soft); color: var(--parch) } .pill.s-none { border-color: var(--line); color: var(--muted) }
+
+main.card { display: grid; gap: 18px; min-width: 0 }
+.headline { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; justify-content: space-between }
+.headline h2 { font-size: 28px; font-weight: 800 }
+.headline .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 13px; align-items: center }
+.tag { border: 1px solid var(--line); border-radius: 4px; padding: 1px 7px; font-size: 12px; font-weight: 600; color: var(--fg); background: var(--surface) }
+.tag.method-s2 { border-color: var(--parch); color: var(--parch) } .tag.method-lidar { border-color: var(--muted) }
+.nav { display: flex; gap: 6px }
+.nav button { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 5px 11px }
+
+.plate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+@media (max-width: 620px) { .plate { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+figure { margin: 0; display: grid; gap: 5px; min-width: 0 }
+.tile { width: 100%; aspect-ratio: 1; border-radius: 4px; background-color: var(--sunk); background-size: 600% 100%; background-repeat: no-repeat; border: 1px solid var(--line); cursor: zoom-in }
+figcaption { font-size: 12px; color: var(--muted); line-height: 1.35 }
+figcaption b { color: var(--fg); font-weight: 600 }
+
+.verdict { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 12px }
+.verdict h3 { font-size: 17px }
+.votes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+@media (max-width: 520px) { .votes { grid-template-columns: minmax(0, 1fr) } }
+.vote { border: 1.5px solid var(--line); background: var(--bg); border-radius: var(--r); padding: 10px; display: grid; gap: 2px; text-align: left }
+.vote b { font-family: var(--f-display); font-size: 16px }
+.vote span { font-size: 12px; color: var(--muted) }
+.vote kbd { font-family: var(--f-mono); font-size: 11px; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; color: var(--muted); justify-self: start }
+.vote.up[aria-pressed="true"] { border-color: var(--green); background: var(--green-soft) }
+.vote.down[aria-pressed="true"] { border-color: var(--nope); background: var(--nope-soft) }
+.vote.unsure[aria-pressed="true"] { border-color: var(--parch); background: var(--parch-soft) }
+.vote:disabled { cursor: not-allowed; opacity: 0.55 }
+textarea { width: 100%; font: inherit; font-size: 14px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 8px; resize: vertical; min-height: 54px }
+.consensus { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); align-items: center }
+.bar { flex: 1 1 160px; height: 8px; border-radius: 4px; background: var(--sunk); display: flex; overflow: hidden; min-width: 120px }
+.bar i { display: block; height: 100% }
+.reveal { border-left: 3px solid var(--green); padding: 6px 10px; background: var(--green-soft); font-size: 14px; border-radius: 0 4px 4px 0 }
+.reveal a { color: var(--green) }
+.notes { display: grid; gap: 4px; font-size: 13px }
+.notes p { margin: 0 } .notes q { color: var(--fg) }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px }
+@media (max-width: 760px) { .cols { grid-template-columns: minmax(0, 1fr) } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0 }
+.panel h3 { font-size: 16px }
+.panel ul { margin: 0; padding-left: 18px; display: grid; gap: 4px }
+.panel li::marker { color: var(--parch) }
+.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; font-size: 13px }
+.kv dt { color: var(--muted) } .kv dd { margin: 0 }
+.spark svg { width: 100%; height: auto; display: block }
+.spark .axis { stroke: var(--line) } .spark text { font-size: 9px; fill: var(--muted); font-family: var(--f-body) }
+.spark .drought { fill: var(--parch-soft) } .spark .field { stroke: var(--muted); fill: none; stroke-width: 1.5 }
+.spark .spot { stroke: var(--parch); fill: none; stroke-width: 2 } .spark .spotdot { fill: var(--parch) }
+.ask { display: grid; gap: 8px }
+.ask .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.btn { border: 1px solid var(--fg); background: var(--fg); color: var(--bg); border-radius: var(--r); padding: 7px 14px; font-weight: 600 }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line) }
+.answer { white-space: pre-wrap; font-size: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; max-height: 420px; overflow: auto }
+.small { font-size: 12px; color: var(--muted) }
+footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 4px }
+
+dialog { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--fg); padding: 10px; max-width: min(92vw, 720px) }
+dialog::backdrop { background: rgba(10, 14, 11, 0.6) }
+dialog .big { width: min(86vw, 680px); aspect-ratio: 1; background-size: 600% 100%; border-radius: 4px }
+dialog .bar2 { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-top: 8px; font-size: 13px }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="label">Summer 2026 drought survey · Upper Thames gravels</div>
+      <h1>Lechlade Parchmark Review</h1>
+      <p>Sentinel-2 picked out grass that parched unevenly during the July to September 2026 drought. Look at each candidate and say whether you think something is buried there.</p>
+    </div>
+    <div class="tally" aria-live="polite">
+      <div><span class="label">Candidates</span><b id="tCount">0</b></div>
+      <div><span class="label">You've judged</span><b id="tMine">0</b></div>
+      <div><span class="label">Promising</span><b id="tUp">0</b></div>
+      <div><span class="label">Reviewers</span><b id="tPeople">0</b></div>
+    </div>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+
+  <div class="layout">
+    <aside class="rail">
+      <div class="locator">
+        <div class="label" style="margin-bottom:6px">Study area · 16 × 14 km</div>
+        <svg id="map" viewBox="0 0 320 280" role="img" aria-label="Map of candidate locations"></svg>
+        <div class="legend"><span><i style="background:var(--muted)"></i>Not judged</span><span><i style="background:var(--green)"></i>Promising</span><span><i style="background:var(--parch)"></i>Split</span><span><i style="background:var(--nope)"></i>Rejected</span></div>
+      </div>
+      <div class="filters" role="group" aria-label="Filter candidates">
+        <button class="chipbtn" data-f="all" aria-pressed="true">All</button>
+        <button class="chipbtn" data-f="todo" aria-pressed="false">Not judged by me</button>
+        <button class="chipbtn" data-f="up" aria-pressed="false">Promising</button>
+        <button class="chipbtn" data-f="s2" aria-pressed="false">Parchmarks</button>
+        <button class="chipbtn" data-f="lidar" aria-pressed="false">LiDAR</button>
+      </div>
+      <div class="list" id="list" role="list"></div>
+      <button class="btn ghost" id="dl" hidden>Download results (CSV)</button>
+    </aside>
+
+    <main class="card" id="card">
+      <p class="small">Loading candidates…</p>
+    </main>
+  </div>
+
+  <footer>
+    <span>Data: Copernicus Sentinel-2 L2A 2026 (ESA, via Element 84 Earth Search) · Environment Agency LiDAR Composite DTM 1 m (OGL) · Historic England NHLE and Aerial Investigation & Mapping (OGL) · ESA WorldCover · OpenStreetMap contributors · Esri World Imagery (Vantor, June 2022) · OS 1-inch 2nd edition, reproduced with permission of the National Library of Scotland.</span>
+    <span>Candidates already recorded by Historic England are mixed in as checks. Their record is shown after you vote. Local Historic Environment Records (Gloucestershire, Oxfordshire, Wiltshire) were not consulted, so a "new" candidate may already be known locally. Please report promising sites to the county HER rather than visiting them; most are on private farmland.</span>
+  </footer>
+</div>
+
+<dialog id="zoom"><div class="big" id="zoomImg"></div><div class="bar2"><span id="zoomCap"></span><button class="btn ghost" id="zoomClose">Close</button></div></dialog>
+
+<script>
+(() => {
+  const PANELS = {
+    dry: { t: "Drought", d: (p) => `${p.date || ""} · Sentinel-2, 640 m across` },
+    green: { t: "Green season", d: (p) => `${p.date || ""} · same view before the drought` },
+    anomaly: { t: "Parch anomaly", d: () => "orange parched more than its field, blue stayed greener; grey is outside grass fields" },
+    lidar: { t: "LiDAR relief", d: () => "1 m ground model, 240 m across; light is raised, dark is sunken" },
+    aerial: { t: "Aerial photo", d: () => "June 2022, 320 m across" },
+    oldmap: { t: "OS map, c. 1890s", d: () => "1-inch scale, 1.3 km across" },
+  };
+  const ORDER = ["dry", "green", "anomaly", "lidar", "aerial", "oldmap"];
+  const $ = (s, el = document) => el.querySelector(s);
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") el.className = v; else if (k === "text") el.textContent = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else if (v !== null && v !== undefined) el.setAttribute(k, v);
+    }
+    for (const k of kids.flat()) if (k !== null && k !== undefined) el.append(k.nodeType ? k : document.createTextNode(String(k)));
+    return el;
+  };
+
+  let DATA = null, C = [], cur = 0, filter = "all";
+  let db = null, uid = null, canWrite = true, local = false;
+  let all = {};      // uid -> {v: {id: {vote, note, t}}}
+  let mine = {};     // id -> {vote, note, t}
+  let writeChain = Promise.resolve();
+  let sample = null, downloads = null, askCtl = null;
+  const answers = {}; // id -> text
+
+  const tally = (id) => {
+    let up = 0, down = 0, unsure = 0; const notes = [];
+    for (const [u, doc] of Object.entries(all)) {
+      const v = doc?.v?.[id]; if (!v) continue;
+      if (v.vote === 1) up++; else if (v.vote === -1) down++; else if (v.vote === 0) unsure++;
+      if (v.note && u !== uid) notes.push(v.note);
+    }
+    const n = up + down + unsure;
+    const status = n === 0 ? "none" : up >= 1 && up > down * 2 ? "up" : down >= 1 && down > up * 2 ? "down" : "mixed";
+    return { up, down, unsure, n, status, notes };
+  };
+  const statusText = { none: "Not judged", up: "Promising", down: "Rejected", mixed: "Split" };
+
+  function shortWhat(c) {
+    if (c.method.startsWith("LiDAR")) return `Mound, ${c.metrics.radius_m * 2} m across`;
+    const lin = (c.metrics.elongation || 1) > 3 && (c.metrics.length_m || 0) > 70;
+    const sign = (c.metrics.sign || "").startsWith("parched") ? "parched" : "greener";
+    return lin ? `${sign} line, ~${Math.round(c.metrics.length_m)} m` : `${sign} patch, ${(c.metrics.area_m2 / 10000).toFixed(2)} ha`;
+  }
+
+  function visible() {
+    return C.map((c, i) => [c, i]).filter(([c]) => {
+      if (filter === "todo") return !mine[c.id];
+      if (filter === "up") return tally(c.id).status === "up";
+      if (filter === "s2") return c.sources.includes("s2");
+      if (filter === "lidar") return !c.sources.includes("s2");
+      return true;
+    });
+  }
+
+  function renderTally() {
+    $("#tCount").textContent = C.length;
+    $("#tMine").textContent = Object.keys(mine).length;
+    $("#tUp").textContent = C.filter((c) => tally(c.id).status === "up").length;
+    $("#tPeople").textContent = Object.values(all).filter((d) => d?.v && Object.keys(d.v).length).length;
+  }
+
+  function renderMap() {
+    const svg = $("#map"); svg.replaceChildren();
+    const NS = "http://www.w3.org/2000/svg";
+    const s = (tag, a) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) el.setAttribute(k, v); return el; };
+    svg.append(s("rect", { x: 0, y: 0, width: 320, height: 280, class: "frame" }));
+    for (let k = 1; k < 16; k++) svg.append(s("line", { x1: k * 20, y1: 0, x2: k * 20, y2: 280, class: "grid" }));
+    for (let k = 1; k < 14; k++) svg.append(s("line", { x1: 0, y1: k * 20, x2: 320, y2: k * 20, class: "grid" }));
+    for (const p of DATA.places) {
+      if (p.kind !== "town" && p.kind !== "village") continue;
+      const t = s("text", { x: p.fx * 320 + 3, y: p.fy * 280 - 2 }); t.textContent = p.name;
+      if (p.kind === "town") t.setAttribute("style", "font-weight:600;fill:var(--fg)");
+      svg.append(t);
+    }
+    C.forEach((c, i) => {
+      const st = tally(c.id).status;
+      const d = s("circle", { cx: c.fx * 320, cy: c.fy * 280, r: i === cur ? 5.5 : 4, class: `dot s-${st}${i === cur ? " cur" : ""}`, tabindex: 0 });
+      const tt = document.createElementNS(NS, "title"); tt.textContent = `${c.id} · ${statusText[st]}`; d.append(tt);
+      d.addEventListener("click", () => select(i));
+      d.addEventListener("keydown", (e) => { if (e.key === "Enter") select(i); });
+      svg.append(d);
+    });
+    const cc = C[cur]; if (cc) { const d = svg.querySelector(`circle.cur`); if (d) svg.append(d); }
+  }
+
+  function renderList() {
+    const list = $("#list"); list.replaceChildren();
+    const rows = visible();
+    if (!rows.length) list.append(h("p", { class: "small", style: "padding:10px;margin:0", text: "Nothing matches this filter yet." }));
+    for (const [c, i] of rows) {
+      const t = tally(c.id); const me = mine[c.id];
+      list.append(h("button", { class: "row", role: "listitem", "aria-current": i === cur ? "true" : "false", onclick: () => select(i) },
+        h("span", { class: "mono", text: c.id }),
+        h("span", { class: "what", text: shortWhat(c) + (me ? (me.vote === 1 ? " · you: yes" : me.vote === -1 ? " · you: no" : " · you: unsure") : "") }),
+        h("span", { class: `pill s-${t.status}`, text: t.n ? `${statusText[t.status]} ${t.up}/${t.n}` : "New" })));
+    }
+  }
+
+  function sparkline(series) {
+    const W = 520, H = 150, L = 30, R = 8, T = 10, B = 22;
+    const t0 = Date.parse("2026-04-15"), t1 = Date.parse("2026-09-30");
+    const x = (d) => L + (Date.parse(d) - t0) / (t1 - t0) * (W - L - R);
+    const ymin = 0.1, ymax = 0.95; const y = (v) => T + (ymax - Math.max(ymin, Math.min(ymax, v))) / (ymax - ymin) * (H - T - B);
+    const NS = "http://www.w3.org/2000/svg";
+    const s = (tag, a) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) el.setAttribute(k, v); return el; };
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "NDVI through summer 2026 at this spot compared with the rest of its field" });
+    svg.append(s("rect", { x: x(DATA.area.drought[0]), y: T, width: x(DATA.area.drought[1]) - x(DATA.area.drought[0]), height: H - T - B, class: "drought" }));
+    for (const v of [0.2, 0.4, 0.6, 0.8]) {
+      svg.append(s("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "axis" }));
+      const tx = s("text", { x: L - 4, y: y(v) + 3, "text-anchor": "end" }); tx.textContent = v.toFixed(1); svg.append(tx);
+    }
+    for (const [m, lab] of [["2026-05-01", "May"], ["2026-06-01", "Jun"], ["2026-07-01", "Jul"], ["2026-08-01", "Aug"], ["2026-09-01", "Sep"]]) {
+      const tx = s("text", { x: x(m), y: H - 6, "text-anchor": "middle" }); tx.textContent = lab; svg.append(tx);
+    }
+    const tl = s("text", { x: x(DATA.area.drought[0]) + 4, y: T + 10 }); tl.textContent = "drought"; svg.append(tl);
+    const path = (idx) => series.map((p, k) => `${k ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[idx]).toFixed(1)}`).join("");
+    svg.append(s("path", { d: path(1), class: "field" }));
+    svg.append(s("path", { d: path(2), class: "spot" }));
+    for (const p of series) svg.append(s("circle", { cx: x(p[0]), cy: y(p[2]), r: 1.8, class: "spotdot" }));
+    return svg;
+  }
+
+  function tileStyle(c, k) {
+    const i = ORDER.indexOf(k);
+    return `background-image:url("${c.sprite}");background-position:${i * 20}% 0`;
+  }
+
+  function openZoom(c, k, p) {
+    $("#zoomImg").setAttribute("style", tileStyle(c, k));
+    $("#zoomCap").textContent = `${c.id} · ${PANELS[k].t} · ${PANELS[k].d(p)}`;
+    const dlg = $("#zoom"); if (dlg.showModal) dlg.showModal();
+  }
+
+  function renderCard() {
+    const c = C[cur]; if (!c) return;
+    const card = $("#card"); card.replaceChildren();
+    const t = tally(c.id); const me = mine[c.id];
+    const isS2 = c.sources.includes("s2");
+
+    card.append(h("div", { class: "headline" },
+      h("div", {},
+        h("div", { class: "label", text: `Candidate ${cur + 1} of ${C.length}` }),
+        h("h2", { text: `${c.id} · ${shortWhat(c)}` })),
+      h("div", { class: "meta" },
+        h("span", { class: `tag ${isS2 ? "method-s2" : "method-lidar"}`, text: c.method }),
+        c.sources.length > 1 ? h("span", { class: "tag", text: "Also in LiDAR" }) : null,
+        h("span", { class: "mono", title: "Ordnance Survey grid reference", text: c.gridref }),
+        h("span", { text: c.context.places[0] ? `${(c.context.places[0].dist_m / 1000).toFixed(1)} km from ${c.context.places[0].name}` : "" }),
+        h("div", { class: "nav" },
+          h("button", { onclick: () => step(-1), "aria-label": "Previous candidate", text: "← Prev" }),
+          h("button", { onclick: () => step(1), "aria-label": "Next candidate", text: "Next →" })))));
+
+    const plate = h("div", { class: "plate" });
+    for (const p of c.panels) {
+      const k = p.key;
+      plate.append(h("figure", {},
+        h("div", { class: "tile", role: "img", tabindex: 0, "aria-label": `${PANELS[k].t} for ${c.id}`, style: tileStyle(c, k),
+          onclick: () => openZoom(c, k, p), onkeydown: (e) => { if (e.key === "Enter") openZoom(c, k, p); } }),
+        h("figcaption", {}, h("b", { text: PANELS[k].t }), " ", PANELS[k].d(p))));
+    }
+    card.append(plate);
+
+    // Verdict
+    const v = h("section", { class: "verdict", "aria-label": "Your verdict" });
+    v.append(h("h3", { text: "Is something buried here?" }));
+    const votes = h("div", { class: "votes" });
+    const mk = (val, cls, title, sub, key) => h("button", { class: `vote ${cls}`, "aria-pressed": me && me.vote === val ? "true" : "false", disabled: canWrite ? null : "",
+      onclick: () => castVote(c.id, me && me.vote === val ? null : val) }, h("b", { text: title }), h("span", { text: sub }), h("kbd", { text: key }));
+    votes.append(mk(1, "up", "👍 Something there", "A shape or line that looks made, not natural or modern", "1"),
+                 mk(-1, "down", "👎 Nothing", "Field edge, modern feature, geology or noise", "2"),
+                 mk(0, "unsure", "Not sure", "Can't tell from these images", "3"));
+    v.append(votes);
+    const note = h("textarea", { id: "note", placeholder: "Optional: what do you see? e.g. \"right-angled corner in the drought image, matches nothing on the old map\"", "aria-label": "Your note" });
+    note.value = me?.note || "";
+    let noteTimer = null;
+    note.addEventListener("input", () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => saveNote(c.id, note.value), 900); });
+    if (canWrite) v.append(note);
+    const bar = h("div", { class: "bar", "aria-hidden": "true" });
+    if (t.n) {
+      bar.append(h("i", { style: `width:${t.up / t.n * 100}%;background:var(--green)` }), h("i", { style: `width:${t.unsure / t.n * 100}%;background:var(--parch)` }), h("i", { style: `width:${t.down / t.n * 100}%;background:var(--nope)` }));
+    }
+    v.append(h("div", { class: "consensus" }, h("span", { text: t.n ? `${t.up} yes · ${t.unsure} unsure · ${t.down} no` : "No verdicts yet" }), bar, h("span", { class: `pill s-${t.status}`, text: statusText[t.status] })));
+    if (c.control && me) {
+      v.append(h("div", { class: "reveal" }, "This was a check: Historic England already records ", h("b", { text: c.control_label || "a mapped feature" }), " here. ",
+        c.control_url && /^https:\/\//.test(c.control_url) ? h("a", { href: c.control_url, target: "_blank", rel: "noopener", text: "Open the record" }) : null));
+    }
+    if (t.notes.length) {
+      const nb = h("div", { class: "notes" }, h("span", { class: "label", text: "Other reviewers said" }));
+      for (const n of t.notes.slice(0, 6)) nb.append(h("p", {}, h("q", { text: n })));
+      v.append(nb);
+    }
+    card.append(v);
+
+    // Interpretation + evidence
+    const left = h("section", { class: "panel" }, h("h3", { text: "What it could be" }));
+    left.append(h("ul", {}, c.ideas.map((i) => h("li", { text: i }))));
+    if (c.checks.length) left.append(h("div", { class: "label", text: "How to tell" }), h("ul", {}, c.checks.map((i) => h("li", { text: i }))));
+    const ask = h("div", { class: "ask" });
+    const out = h("div", { class: "answer", hidden: answers[c.id] ? null : "" }); out.textContent = answers[c.id] || "";
+    const askBtn = h("button", { class: "btn", text: answers[c.id] ? "Ask again" : "Ask Claude to look" });
+    const stopBtn = h("button", { class: "btn ghost", text: "Stop", hidden: "" });
+    const askNote = h("span", { class: "small", text: "Claude looks at the six images and the records nearby. Uses your Claude account." });
+    askBtn.addEventListener("click", () => askClaude(c, out, askBtn, stopBtn, askNote));
+    stopBtn.addEventListener("click", () => askCtl?.abort());
+    ask.append(h("div", { class: "actions" }, askBtn, stopBtn), askNote, out);
+    if (sample) left.append(ask);
+
+    const right = h("section", { class: "panel" });
+    if (c.series && c.series.length > 4) {
+      right.append(h("h3", { text: "How the grass changed" }),
+        h("div", { class: "spark" }, sparkline(c.series)),
+        h("p", { class: "small", style: "margin:0" }, "Greenness (NDVI) on every clear 2026 date. ",
+          h("b", { style: "color:var(--parch)", text: "Orange" }), " is this spot, grey is the rest of its field. A gap that opens only in the drought is the parchmark."));
+    }
+    const ctx = c.context;
+    const dl = h("dl", { class: "kv" });
+    const add = (k, vv) => { if (vv) dl.append(h("dt", { text: k }), h("dd", {}, vv)); };
+    add("Signal", isS2 ? `${c.metrics.sign}, strength ${c.metrics.peak_z}σ, seen on ${Math.round(c.metrics.consistency * 100)}% of drought dates` : `${c.metrics.amp_m} m high, ${c.metrics.radius_m * 2} m across, round in ${c.metrics.sectors}/8 directions`);
+    add("Nearest places", ctx.places.map((p) => `${p.name} ${(p.dist_m / 1000).toFixed(1)} km`).join(", "));
+    add("Mapped nearby", ctx.mapped_nearby.length ? ctx.mapped_nearby.slice(0, 5).map((m) => `${m.type}${m.period ? " (" + m.period + ")" : ""}, ${m.dist_m} m`).join("; ") : "Nothing in Historic England's aerial mapping within 1.5 km");
+    if (ctx.scheduled_nearby.length) {
+      const dd = h("span");
+      ctx.scheduled_nearby.forEach((s, k) => {
+        if (k) dd.append("; ");
+        if (s.url && /^https:\/\//.test(s.url)) dd.append(h("a", { href: s.url, target: "_blank", rel: "noopener", text: s.name })); else dd.append(s.name);
+        dd.append(` (${(s.dist_m / 1000).toFixed(1)} km)`);
+      });
+      add("Scheduled monuments", dd);
+    }
+    if (ctx.nearest_church.length) add("Nearest listed church", `${ctx.nearest_church[0].name}, ${(ctx.nearest_church[0].dist_m / 1000).toFixed(1)} km`);
+    right.append(h("h3", { text: "Setting and records" }), dl);
+    card.append(h("div", { class: "cols" }, left, right));
+  }
+
+  function select(i) { cur = i; renderAll(); const r = $(`#list .row[aria-current="true"]`); r?.scrollIntoView({ block: "nearest" }); }
+  function step(d) {
+    const rows = visible().map(([, i]) => i); if (!rows.length) return;
+    const k = rows.indexOf(cur); select(rows[(k + d + rows.length) % rows.length] ?? rows[0]);
+  }
+  function renderAll() { renderTally(); renderMap(); renderList(); renderCard(); }
+
+  // ---------- persistence ----------
+  function persist() {
+    const body = { v: JSON.parse(JSON.stringify(mine)) };
+    if (local || !db || !uid) { try { localStorage.setItem("lpr-votes", JSON.stringify(body)); } catch {} return Promise.resolve(); }
+    writeChain = writeChain.then(() => db.doc("votes/" + uid).set(body)).catch((e) => {
+      if (e?.code === "invalid_argument") { canWrite = false; showBanner("You can view this review but not vote. Ask the owner for Contributor access."); renderCard(); }
+      else if (e?.code === "quota_exceeded") showBanner("The vote store is full. Your latest verdict was not saved.");
+      else showBanner("Your last verdict could not be saved. Check your connection and try again.");
+    });
+    return writeChain;
+  }
+  function castVote(id, val) {
+    if (!canWrite) return;
+    if (val === null) { delete mine[id]; } else mine[id] = { vote: val, note: mine[id]?.note || "", t: Date.now() };
+    if (uid) all[uid] = { v: { ...mine } };
+    persist(); renderAll();
+  }
+  function saveNote(id, text) {
+    if (!canWrite) return;
+    mine[id] = { vote: mine[id]?.vote ?? 0, note: text.slice(0, 600), t: Date.now() };
+    if (uid) all[uid] = { v: { ...mine } };
+    persist(); renderTally(); renderList(); renderMap();
+  }
+  function showBanner(t) { const b = $("#banner"); b.textContent = t; b.hidden = false; }
+
+  // ---------- Ask Claude ----------
+  async function cropBlobs(c) {
+    const img = new Image(); img.src = c.sprite; await img.decode();
+    const blobs = [];
+    for (let i = 0; i < 6; i++) {
+      const cv = document.createElement("canvas"); cv.width = 300; cv.height = 300;
+      cv.getContext("2d").drawImage(img, i * 300, 0, 300, 300, 0, 0, 300, 300);
+      blobs.push(await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.85)));
+    }
+    return blobs;
+  }
+  async function askClaude(c, out, btn, stopBtn, note) {
+    askCtl = new AbortController();
+    btn.disabled = true; stopBtn.hidden = false; out.hidden = false; out.textContent = "Thinking…";
+    const panelText = c.panels.map((p, i) => `Image ${i + 1}: ${PANELS[p.key].t}, ${PANELS[p.key].d(p)}${p.present ? "" : " (missing)"}`).join("\n");
+    const prompt = `You are helping volunteers screen possible archaeological sites found from satellite data during the summer 2026 drought on the Upper Thames gravels near Lechlade, Fairford and Kempsford (England). Each candidate is a spot (yellow circle, centre of each image) where grass parched differently from the rest of its field, or a mound found in LiDAR.
+
+Candidate ${c.id}: ${shortWhat(c)}. Detection: ${c.method}.
+Measurements: ${JSON.stringify(c.metrics)}
+The six images, in order:
+${panelText}
+NDVI at this spot vs its field median through 2026 (date, field, spot): ${JSON.stringify(c.series.filter((_, k) => k % 2 === 0))}
+Recorded heritage nearby (Historic England aerial mapping, within 1.5 km): ${JSON.stringify(c.context.mapped_nearby)}
+Scheduled monuments within 3 km: ${JSON.stringify(c.context.scheduled_nearby.map((s) => [s.name, s.dist_m]))}
+Nearest places: ${JSON.stringify(c.context.places)}
+First-pass ideas from the pipeline: ${c.ideas.join("; ")}
+
+Write a short assessment in plain text (no markdown headings, no tables), under 250 words:
+1. What you can actually see in the images at the circle, and whether the drought image shows something absent from the green-season image.
+2. The two or three most likely explanations, most likely first, including mundane ones (field boundary, pipeline, drain, palaeochannel, trough, mowing pattern), each with the evidence for and against.
+3. If archaeological, the likely period and type, with parallels known from the Upper Thames gravels.
+4. One concrete thing a reviewer should check next.
+Be frank when the images are too coarse to tell. Sentinel-2 pixels are 10 m.`;
+    try {
+      const images = await cropBlobs(c);
+      const { text, truncated } = await sample(prompt, { images, signal: askCtl.signal, onText: ({ text }) => { out.textContent = text; } });
+      answers[c.id] = text + (truncated ? "\n\n(Cut short.)" : "");
+      out.textContent = answers[c.id];
+    } catch (e) {
+      const keep = e?.text || "";
+      if (e?.code === "not_granted" || e?.code === "sampling_disabled" || e?.code === "not_declared" || e?.code === "capability_disabled" || e?.code === "capability_removed") {
+        sample = null; out.textContent = ""; out.hidden = true; note.textContent = "Claude isn't available on this page for you.";
+      } else if (e?.code === "images_unavailable") {
+        out.textContent = "Claude can't receive images in this view, so it can't look at the clips.";
+      } else if (e?.code === "rate_limited") { out.textContent = keep + (keep ? "\n\n" : "") + "Claude is busy or your usage limit is reached. Try again later."; }
+      else if (e?.code === "cancelled") { out.textContent = keep || ""; if (!keep) out.hidden = true; }
+      else if (e?.code === "refused") { out.textContent = "Claude declined to answer this one."; }
+      else { out.textContent = keep + (keep ? "\n\n" : "") + "The answer was interrupted. Try again."; }
+    } finally {
+      btn.disabled = false; btn.textContent = answers[c.id] ? "Ask again" : "Ask Claude to look"; stopBtn.hidden = true;
+    }
+  }
+
+  // ---------- CSV ----------
+  async function downloadCsv() {
+    const esc = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
+    const rows = [["id", "method", "gridref", "lat", "lon", "what", "yes", "unsure", "no", "status", "already_recorded", "my_vote", "notes"]];
+    for (const c of C) {
+      const t = tally(c.id);
+      const notes = Object.values(all).map((d) => d?.v?.[c.id]?.note).filter(Boolean).join(" | ");
+      rows.push([c.id, c.method, c.gridref, c.lat, c.lon, shortWhat(c), t.up, t.unsure, t.down, statusText[t.status], c.control ? c.control_label : "", mine[c.id]?.vote ?? "", notes]);
+    }
+    const data = rows.map((r) => r.map(esc).join(",")).join("\n");
+    try { await downloads.save({ filename: "lechlade-parchmark-verdicts.csv", data }); } catch (e) { showBanner("The download didn't start."); }
+  }
+
+  // ---------- boot ----------
+  document.querySelectorAll(".chipbtn").forEach((b) => b.addEventListener("click", () => {
+    filter = b.dataset.f; document.querySelectorAll(".chipbtn").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    renderList();
+  }));
+  $("#zoomClose").addEventListener("click", () => $("#zoom").close());
+  $("#zoom").addEventListener("click", (e) => { if (e.target.id === "zoom") $("#zoom").close(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.matches("textarea, input") || e.metaKey || e.ctrlKey || e.altKey) return;
+    const c = C[cur]; if (!c) return;
+    if (e.key === "ArrowRight" || e.key === "j") step(1);
+    else if (e.key === "ArrowLeft" || e.key === "k") step(-1);
+    else if (e.key === "1") castVote(c.id, 1); else if (e.key === "2") castVote(c.id, -1); else if (e.key === "3") castVote(c.id, 0);
+  });
+
+  async function boot() {
+    try {
+      DATA = await (await fetch("candidates.json")).json(); C = DATA.candidates;
+    } catch { $("#card").replaceChildren(h("p", { text: "The candidate list didn't load. Reload the page to try again." })); return; }
+    renderAll();
+
+    const cl = window.claude;
+    const [dbNs, userNs, sampleNs, dlNs] = cl?.use ? await Promise.all(["db", "user", "sample", "downloads"].map((n) => cl.use(n).catch(() => null))) : [null, null, null, null];
+    sample = sampleNs; downloads = dlNs;
+    if (downloads) { const b = $("#dl"); b.hidden = false; b.addEventListener("click", downloadCsv); }
+    uid = userNs ? await userNs.id().catch(() => null) : null;
+    if (userNs) { const w = await userNs.can("data.write").catch(() => null); if (w === false) canWrite = false; }
+    if (dbNs && uid) {
+      db = dbNs;
+      let loaded = false;
+      const timer = setTimeout(() => { if (!loaded) showBanner("Other reviewers' verdicts can't be reached yet. Yours will save when the connection returns."); }, 10000);
+      db.collection("votes").onSnapshot((snap) => {
+        const next = {};
+        for (const d of snap.docs) if (d.exists) next[d.id] = d.data();
+        if (!snap.metadata.hasPendingWrites || !next[uid]) { /* keep optimistic local copy for own doc */ }
+        if (next[uid]) mine = JSON.parse(JSON.stringify(next[uid].v || {}));
+        else if (uid && Object.keys(mine).length) next[uid] = { v: { ...mine } };
+        all = next;
+        if (!snap.metadata.fromCache) { loaded = true; clearTimeout(timer); const b = $("#banner"); if (b.textContent.startsWith("Other reviewers")) b.hidden = true; }
+        const ae = document.activeElement; const typing = ae && ae.id === "note";
+        renderTally(); renderMap(); renderList(); if (!typing) renderCard();
+      }, () => { clearTimeout(timer); showBanner("Live verdicts stopped updating. Reload the page to reconnect."); });
+      if (!canWrite) showBanner("You can view this review but not vote. Ask the owner for Contributor access.");
+    } else {
+      local = true;
+      try { const s = JSON.parse(localStorage.getItem("lpr-votes") || "null"); if (s?.v) mine = s.v; } catch {}
+      all = { me: { v: mine } }; uid = "me";
+      showBanner("Verdicts are being kept in this browser only, so other reviewers won't see them.");
+    }
+    renderAll();
+  }
+  boot();
+})();
+</script>
